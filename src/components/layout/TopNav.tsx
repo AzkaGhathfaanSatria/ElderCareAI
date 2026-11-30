@@ -43,6 +43,7 @@ function TopNav({ hasNotification = false }: TopNavProps) {
       (pathname.startsWith("/dashboard") ||
         pathname.startsWith("/elderly") ||
         pathname.startsWith("/notifications") ||
+        pathname.startsWith("/cameras") ||
         pathname.startsWith("/access") ||
         pathname.startsWith("/devices")) &&
       user.role === "admin"
@@ -171,6 +172,25 @@ function TopNav({ hasNotification = false }: TopNavProps) {
         >
           <circle cx="12" cy="8" r="3" />
           <path d="M5 20c.8-3.2 3.1-5 7-5s6.2 1.8 7 5" />
+        </svg>
+      ),
+    },
+    {
+      label: "Livecam",
+      path: "/cameras",
+      icon: (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="h-4 w-4"
+          aria-hidden="true"
+        >
+          <path d="M23 7l-7 5 7 5V7z" />
+          <rect x="1" y="5" width="15" height="14" rx="2" />
         </svg>
       ),
     },

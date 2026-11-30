@@ -540,7 +540,9 @@ function DeviceManagement() {
                           </div>
                         </div>
                       )}
-                      {/^c-\d+$/.test(device.id) && <CameraStreamPanel deviceId={device.id} />}
+                      {/^c-\d+$/.test(device.id) && (
+                        <CameraStreamPanel deviceId={device.id} elderId={device.elderId} />
+                      )}
                     </li>
                   );
                 })}

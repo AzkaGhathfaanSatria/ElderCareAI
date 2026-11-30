@@ -20,6 +20,7 @@ export const config = {
     "/notifications/:path*",
     "/access/:path*",
     "/devices/:path*",
+    "/cameras/:path*",
     "/admin/:path*",
     "/profile/:path*",
     "/settings/:path*",

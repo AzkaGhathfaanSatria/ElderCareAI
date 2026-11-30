@@ -1,6 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 import { confirmFall, updateAlert } from "../../services/backendApi";
 import type { AlertData } from "../../types/elderCare";
@@ -53,6 +54,7 @@ function CurrentAlert({ alert }: CurrentAlertProps) {
 
   const inProgress = (alert.status ?? "").toLowerCase() === "ditindaklanjuti";
   const awaitingFallAnswer = Boolean(alert.fallId) && !inProgress;
+  const fromCamera = alert.hasAlert && alert.type.toLowerCase().includes("kamera");
 
   return (
     <section className="mb-6" aria-label="Peringatan terkini">
@@ -84,6 +86,14 @@ function CurrentAlert({ alert }: CurrentAlertProps) {
 
           {alert.id && (
             <div className="mt-3 flex flex-wrap items-center gap-2 pl-9">
+              {fromCamera && (
+                <Link
+                  href="/cameras"
+                  className="inline-flex items-center rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-surface transition-colors hover:bg-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
+                >
+                  Lihat kamera
+                </Link>
+              )}
               {awaitingFallAnswer ? (
                 <>
                   <Button
