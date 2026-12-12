@@ -7,6 +7,7 @@ import {
   addPreviewViewer,
   detectStream,
   getLatestDetections,
+  getLatestPose,
   getLatestFrame,
   issuePreviewTicket,
   previewBus,
@@ -132,6 +133,16 @@ router.post("/devices/:id/stream/ticket", async (req: AuthRequest, res) => {
     if (!cam) return res.status(404).json({ success: false, message: "Kamera tidak ditemukan" });
     return res.json({ ticket: issuePreviewTicket(cam.id) });
   } catch (e) { return fail(res, e, "Gagal membuat ticket stream"); }
+});
+
+/** Kotak + keypoint YOLO terbaru (koordinat 0..1) untuk digambar sebagai overlay di atas livecam. */
+router.get("/devices/:id/stream/pose", async (req: AuthRequest, res) => {
+  try {
+    const cam = await findCamera(req, String(req.params.id));
+    if (!cam) return res.status(404).json({ success: false, message: "Kamera tidak ditemukan" });
+    res.setHeader("Cache-Control", "no-store");
+    return res.json(getLatestPose(cam.id));
+  } catch (e) { return fail(res, e, "Gagal mengambil deteksi kamera"); }
 });
 
 router.get("/devices/:id/stream/frame", async (req: AuthRequest, res) => {

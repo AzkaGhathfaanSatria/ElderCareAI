@@ -5,6 +5,7 @@ import net from "net";
 import path from "path";
 import prisma from "../../lib/prisma";
 import { decryptSecret } from "./camera.crypto";
+import type { PoseObject } from "./pose.overlay";
 
 /**
  * Pengelola worker kamera: satu proses `scripts/camera_bridge.py` per kamera yang diaktifkan dari halaman Perangkat.
@@ -54,6 +55,19 @@ const latestFrames = new Map<number, LatestFrameEntry>();
 const latestDetections = new Map<number, Array<{ kelas: string; confidence: number }>>();
 const previewViewers = new Map<number, number>();
 const previewTickets = new Map<string, { cameraId: number; expiresAt: number }>();
+// Hasil YOLO terbaru (kotak + keypoint, dinormalkan) untuk overlay di livecam. Hanya koordinat, di memori.
+const latestPose = new Map<number, { updatedAt: number; objek: PoseObject[] }>();
+
+export function setLatestPose(cameraId: number, objek: PoseObject[]) {
+  latestPose.set(cameraId, { updatedAt: Date.now(), objek });
+}
+
+/** `umurMs` dihitung di server agar frontend tidak bergantung pada jam perangkat penonton. */
+export function getLatestPose(cameraId: number) {
+  const p = latestPose.get(cameraId);
+  return p ? { umurMs: Date.now() - p.updatedAt, objek: p.objek } : { umurMs: null as number | null, objek: [] as PoseObject[] };
+}
+
 export const previewBus = new EventEmitter();
 previewBus.setMaxListeners(100);
 

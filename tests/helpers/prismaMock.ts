@@ -3,6 +3,7 @@ const fn = () => jest.fn();
 
 export const prismaMock = {
   vitalSign: { findMany: fn() },
+  wearableData: { findMany: fn() },
   alert: { create: fn() },
   notification: { createMany: fn(), findMany: fn(), updateMany: fn(), update: fn() },
   lansia: { findUnique: fn() },

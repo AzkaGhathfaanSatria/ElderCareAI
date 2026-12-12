@@ -78,6 +78,9 @@ export interface PoseDetection {
 
 export interface PoseResult {
   jatuh_terdeteksi: boolean;
+  /** Ukuran frame yang dianalisis (piksel). Tidak ada pada layanan AI versi lama. */
+  lebar?: number;
+  tinggi?: number;
   deteksi: PoseDetection[];
   versi_model: string;
 }
@@ -154,4 +157,52 @@ export async function trainBaseline(readings: BaselineFeatureRow[]): Promise<{ p
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Baris ringkasan per jam untuk baseline jam pintar (null = metrik tidak tersedia pada jam itu). */
+export interface WearableHourRow {
+  periode: 0 | 1 | 2 | 3;
+  heart_rate: number | null;
+  oxygen_level: number | null;
+  temperature: number | null;
+  heart_rate_variability: number | null;
+  steps: number | null;
+  distance_m: number | null;
+  calories_kcal: number | null;
+}
+export interface WearableIso { ambang: number; ambang_kuat: number; n: number }
+export interface WearableScore { skor_iso: number; anomali: boolean; sangat_anomali: boolean; fitur_penyebab: string | null }
+
+async function postAi<T>(path: string, body: unknown, label: string): Promise<T | null> {
+  if (!BASE) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), Math.max(TIMEOUT_MS, 15000));
+  try {
+    const res = await fetch(`${BASE}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+    });
+    if (!res.ok) {
+      console.error(`AI ${path}`, res.status, await res.text().catch(() => ""));
+      return null;
+    }
+    return (await res.json()) as T;
+  } catch (e) {
+    console.error(`AI service (${label}) tidak terjangkau:`, (e as Error).message);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Latih model baseline per lansia dari baris jam normal. Null bila AI mati / data ditolak. */
+export function trainWearableBaseline(rows: WearableHourRow[]) {
+  return postAi<{ iso: WearableIso; versi_model: string }>("/baseline/wearable/train", { rows }, "latih baseline jam pintar");
+}
+
+/** Skor kejanggalan multivariat beberapa vektor "sekarang" terhadap baris jam latih lansia. Null bila AI tidak terjangkau. */
+export function scoreWearableBaseline(rows: WearableHourRow[], vectors: WearableHourRow[]) {
+  return postAi<{ hasil: WearableScore[] }>("/baseline/wearable/score", { rows, vectors }, "skor baseline jam pintar");
 }

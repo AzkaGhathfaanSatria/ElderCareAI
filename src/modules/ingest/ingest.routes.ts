@@ -3,9 +3,11 @@ import express, { NextFunction, Request, Response, Router } from "express";
 import { z } from "zod";
 import prisma from "../../lib/prisma";
 import { publish } from "../../common/events";
-import { evaluateSensor, evaluateWearable, raiseFall } from "../alerts/alert.engine";
+import { evaluateSensor, evaluateSpo2, evaluateWearable, raiseFall } from "../alerts/alert.engine";
+import { evaluateBaselineAnomaly } from "../baseline/baseline.detect";
 import { inferPose, isFallClass } from "../../integrations/aiClient";
-import { hasPreviewViewer, INTERNAL_TOKEN, pushPreviewFrame, setLatestFrame } from "../camera/camera.worker";
+import { hasPreviewViewer, INTERNAL_TOKEN, pushPreviewFrame, setLatestFrame, setLatestPose } from "../camera/camera.worker";
+import { toPoseObjects } from "../camera/pose.overlay";
 
 export function hashDeviceKey(key: string) {
   return createHash("sha256").update(key).digest("hex");
@@ -43,11 +45,16 @@ const reading = z
     accelerationMagnitude: z.number().min(0).max(100).optional(),
     gyroMagnitude: z.number().min(0).max(100).optional(),
     heartRateVariability: z.number().min(0).max(300).optional(),
+    // Aktivitas dari jam pintar (Health Connect). Nilai per interval pengukuran, bukan total harian.
+    steps: z.number().int().min(0).max(100_000).optional(),
+    distanceMeters: z.number().min(0).max(200_000).optional(),
+    caloriesKcal: z.number().min(0).max(20_000).optional(),
   })
   .refine(
     (r) =>
       r.heartRate !== undefined || r.sleepHours !== undefined || r.moving !== undefined || r.oxygenLevel !== undefined ||
-      r.temperature !== undefined || r.accelerationMagnitude !== undefined || r.gyroMagnitude !== undefined || r.heartRateVariability !== undefined,
+      r.temperature !== undefined || r.accelerationMagnitude !== undefined || r.gyroMagnitude !== undefined || r.heartRateVariability !== undefined ||
+      r.steps !== undefined || r.distanceMeters !== undefined || r.caloriesKcal !== undefined,
     { message: "Minimal satu field data (heartRate, sleepHours, moving, oxygenLevel, ...) harus ada" },
   );
 
@@ -79,14 +86,24 @@ router.post("/ingest/wearable", deviceAuth, async (req: DeviceRequest, res) => {
     const duplicates = byTs.size - fresh.length;
 
     if (fresh.length > 0) {
-      const vitalRows = fresh.map(([t, r]) => ({
+      // tb_vital_sign hanya diisi bila ada detak jantung/tidur, agar baris kosong (mis. hanya SpO2 atau langkah)
+      // tidak menjadi "vital terbaru" dan menimpa detak jantung yang valid.
+      const vitalRows = fresh
+        .filter(([, r]) => r.heartRate !== undefined || r.sleepHours !== undefined)
+        .map(([t, r]) => ({
+          idWearable,
+          detakJantung: r.heartRate ?? null,
+          polaTidur: r.sleepHours !== undefined ? { jam: r.sleepHours } : undefined,
+          timestamp: new Date(t),
+        }));
+      const dataRows = fresh.map(([t, r]) => ({
         idWearable,
         detakJantung: r.heartRate ?? null,
         polaTidur: r.sleepHours !== undefined ? { jam: r.sleepHours } : undefined,
         timestamp: new Date(t),
-      }));
-      const dataRows = fresh.map(([t, r], i) => ({
-        ...vitalRows[i],
+        steps: r.steps ?? null,
+        distanceMeters: r.distanceMeters ?? null,
+        caloriesKcal: r.caloriesKcal ?? null,
         oxygenLevel: r.oxygenLevel ?? null,
         temperature: r.temperature ?? null,
         accelerationMagnitude: r.accelerationMagnitude ?? null,
@@ -106,7 +123,7 @@ router.post("/ingest/wearable", deviceAuth, async (req: DeviceRequest, res) => {
       const newestWithBattery = [...fresh].filter(([, r]) => r.battery !== undefined).sort((a, b) => b[0] - a[0])[0];
       await prisma.$transaction([
         prisma.wearableData.createMany({ data: dataRows, skipDuplicates: true }),
-        prisma.vitalSign.createMany({ data: vitalRows }),
+        ...(vitalRows.length ? [prisma.vitalSign.createMany({ data: vitalRows })] : []),
         ...(sensorId !== null
           ? [prisma.activity.createMany({ data: moving.map(([t]) => ({ idSensor: sensorId!, jenisAktivitas: "bergerak", timestamp: new Date(t) })) })]
           : []),
@@ -121,7 +138,9 @@ router.post("/ingest/wearable", deviceAuth, async (req: DeviceRequest, res) => {
       if (Date.now() - newest < 10 * 60_000) {
         publish(idLansia, "vital", { idWearable });
         void evaluateWearable(idWearable, idLansia).catch((e) => console.error("evaluateWearable", e));
+        void evaluateSpo2(idWearable, idLansia).catch((e) => console.error("evaluateSpo2", e));
         // Pembacaan terbaru yang lengkap (6 metrik) -> analisis model AI (jatuh + anomali)
+        void evaluateBaselineAnomaly(idWearable, idLansia).catch((e) => console.error("evaluateBaselineAnomaly", e));
         void evaluateSensor(idWearable, idLansia, new Date(newest)).catch((e) => console.error("evaluateSensor", e));
       }
     } else {
@@ -204,6 +223,7 @@ router.post("/ingest/camera", cameraAuth, express.raw({ type: IMAGE_TYPES, limit
     const falls = pose.deteksi.filter((d) => isFallClass(d.kelas) && d.confidence >= FALL_MIN_CONF);
     const summary = pose.deteksi.map((d) => ({ kelas: d.kelas, confidence: d.confidence }));
     setLatestFrame(idKamera, frame, contentType, summary);
+    setLatestPose(idKamera, toPoseObjects(pose));
     const previewActive = hasPreviewViewer(idKamera);
     if (falls.length === 0) {
       return res.json({ success: true, fall: false, fallFrames: 0, required: FALL_FRAMES_REQUIRED, alertRaised: false, previewActive, deteksi: summary });

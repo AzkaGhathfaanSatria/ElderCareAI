@@ -16,10 +16,10 @@
  */
 
 import * as runtime from "@prisma/client/runtime/client"
-import type * as Prisma from "../models.ts"
-import { type PrismaClient } from "./class.ts"
+import type * as Prisma from "../models.js"
+import { type PrismaClient } from "./class.js"
 
-export type * from '../models.ts'
+export type * from '../models.js'
 
 export type DMMF = typeof runtime.DMMF
 
@@ -2036,7 +2036,10 @@ export const WearableDataScalarFieldEnum = {
   temperature: 'temperature',
   accelerationMagnitude: 'accelerationMagnitude',
   gyroMagnitude: 'gyroMagnitude',
-  heartRateVariability: 'heartRateVariability'
+  heartRateVariability: 'heartRateVariability',
+  steps: 'steps',
+  distanceMeters: 'distanceMeters',
+  caloriesKcal: 'caloriesKcal'
 } as const
 
 export type WearableDataScalarFieldEnum = (typeof WearableDataScalarFieldEnum)[keyof typeof WearableDataScalarFieldEnum]

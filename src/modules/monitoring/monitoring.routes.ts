@@ -208,8 +208,16 @@ router.get("/elders/:id/summary", async (req: AuthRequest, res) => {
     const wearables = await prisma.wearable.findMany({ where: { idLansia: elder.id }, select: { id: true } });
     const wearableIds = wearables.map((w) => w.id);
 
-    const [vital, vitalWithSleep, latestRisk, latestAlert, activities, recentData] = await Promise.all([
-      prisma.vitalSign.findFirst({ where: { idWearable: { in: wearableIds } }, orderBy: { timestamp: "desc" } }),
+    // Awal hari ini menurut WIB (UTC+7) untuk total langkah/jarak/kalori harian.
+    const WIB = 7 * 3600_000;
+    const startOfDay = new Date(Math.floor((Date.now() + WIB) / 86400_000) * 86400_000 - WIB);
+
+    const [vital, vitalWithSleep, latestRisk, latestAlert, activities, recentData, todayTotals, lastData] = await Promise.all([
+      // Detak jantung terbaru yang berisi nilai (baris tanpa HR, mis. hanya SpO2/langkah, tidak boleh menimpanya).
+      prisma.vitalSign.findFirst({
+        where: { idWearable: { in: wearableIds }, detakJantung: { not: null } },
+        orderBy: { timestamp: "desc" },
+      }),
       prisma.vitalSign.findMany({
         where: { idWearable: { in: wearableIds }, polaTidur: { not: Prisma.DbNull } },
         orderBy: { timestamp: "desc" },
@@ -231,6 +239,13 @@ router.get("/elders/:id/summary", async (req: AuthRequest, res) => {
         take: 200,
         select: { oxygenLevel: true, temperature: true, heartRateVariability: true },
       }),
+      prisma.wearableData.aggregate({
+        where: { idWearable: { in: wearableIds }, timestamp: { gte: startOfDay } },
+        _sum: { steps: true, distanceMeters: true, caloriesKcal: true },
+        _count: { steps: true, distanceMeters: true, caloriesKcal: true },
+      }),
+      // Kapan jam terakhir mengirim data (waktu pengukuran), supaya terlihat bila jam berhenti mengirim.
+      prisma.wearableData.aggregate({ where: { idWearable: { in: wearableIds } }, _max: { timestamp: true } }),
     ]);
     // Nilai terbaru yang tidak kosong dalam 24 jam terakhir (null bila belum ada).
     const latestOf = (pick: (r: (typeof recentData)[number]) => number | null) => {
@@ -263,6 +278,11 @@ router.get("/elders/:id/summary", async (req: AuthRequest, res) => {
       oxygen: latestOf((r) => r.oxygenLevel),
       temperature: latestOf((r) => r.temperature),
       hrv: latestOf((r) => r.heartRateVariability),
+      // Total hari ini (WIB); null bila jam belum mengirim metrik tersebut hari ini.
+      lastDataAt: lastData._max.timestamp?.toISOString() ?? null,
+      steps: todayTotals._count.steps > 0 ? (todayTotals._sum.steps ?? 0) : null,
+      distanceMeters: todayTotals._count.distanceMeters > 0 ? Math.round(todayTotals._sum.distanceMeters ?? 0) : null,
+      caloriesKcal: todayTotals._count.caloriesKcal > 0 ? Math.round(todayTotals._sum.caloriesKcal ?? 0) : null,
       activity: today,
       sleep: sleepRecord ? sleepHours(sleepRecord.polaTidur) : 0,
       risk,

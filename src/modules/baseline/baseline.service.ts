@@ -1,68 +1,52 @@
 import prisma from "../../lib/prisma";
-import { aiEnabled, trainBaseline, type BaselineFeatureRow, type PolaNormal } from "../../integrations/aiClient";
+import { aiEnabled, trainWearableBaseline } from "../../integrations/aiClient";
+import {
+  FEATURE_KEYS, FEATURE_META, MAX_JAM_LATIH, VERSI_POLA, buildPola, isAnomalous, isPolaV2, score, toAiRow, toHourRows,
+  type FeatureKey, type PolaV2, type RawReading,
+} from "./baseline.stats";
 
 /**
- * Baseline perilaku per lansia (FR-04).
- * Cold start: sebelum data cukup, deteksi anomali memakai baseline umum dari model.
- * Setelah itu pola normal dipelajari dari riwayat wearable lansia itu sendiri.
+ * Baseline perilaku per lansia (FR-04), dari data jam pintar: detak jantung, SpO2, suhu, HRV, langkah, jarak, kalori.
+ * Dihitung di backend (median + MAD per jam/bagian hari, lihat baseline.stats) sehingga tidak butuh akselerometer/giroskop
+ * dan tidak bergantung pada layanan AI. Sebelum data cukup (cold start) tidak ada baseline pribadi.
  */
 const COLD_START_DAYS = Number(process.env.BASELINE_COLD_START_DAYS ?? 7);
-const MIN_SAMPLES = Number(process.env.BASELINE_MIN_SAMPLES ?? 100);
+const MIN_SAMPLES = Number(process.env.BASELINE_MIN_SAMPLES ?? 72); // jam berdata (bukan pembacaan per menit)
 const WINDOW_DAYS = 14; // riwayat yang dipakai melatih
-const MAX_TRAIN_ROWS = 3000;
-const EXCLUDE_AROUND_ALERT_MS = 10 * 60_000; // pembacaan di sekitar alert tidak dianggap "normal"
+const EXCLUDE_AROUND_ALERT_MS = 60 * 60_000; // jam di sekitar alert tidak dianggap "normal"
 const REFRESH_AFTER_MS = 24 * 3600_000;
 
-export const FEATURES: { key: keyof BaselineFeatureRow; label: string; unit: string }[] = [
-  { key: "heart_rate", label: "Detak jantung", unit: "BPM" },
-  { key: "oxygen_level", label: "Saturasi oksigen (SpO₂)", unit: "%" },
-  { key: "temperature", label: "Suhu tubuh", unit: "°C" },
-  { key: "heart_rate_variability", label: "Variabilitas detak (HRV)", unit: "ms" },
-  { key: "acceleration_magnitude", label: "Akselerasi", unit: "" },
-  { key: "gyro_magnitude", label: "Gerak (gyro)", unit: "" },
-];
-
-const completeRow = {
-  detakJantung: { not: null },
-  oxygenLevel: { not: null },
-  temperature: { not: null },
-  accelerationMagnitude: { not: null },
-  gyroMagnitude: { not: null },
-  heartRateVariability: { not: null },
-} as const;
+export const FEATURES = FEATURE_KEYS.map((key) => ({ key, label: FEATURE_META[key].label, unit: FEATURE_META[key].unit }));
 
 async function wearableIds(idLansia: number) {
   const w = await prisma.wearable.findMany({ where: { idLansia }, select: { id: true } });
   return w.map((x) => x.id);
 }
 
-function toRow(r: { detakJantung: number | null; oxygenLevel: number | null; temperature: number | null; accelerationMagnitude: number | null; gyroMagnitude: number | null; heartRateVariability: number | null }): BaselineFeatureRow {
-  return {
-    heart_rate: r.detakJantung as number,
-    oxygen_level: r.oxygenLevel as number,
-    temperature: r.temperature as number,
-    acceleration_magnitude: r.accelerationMagnitude as number,
-    gyro_magnitude: r.gyroMagnitude as number,
-    heart_rate_variability: r.heartRateVariability as number,
-  };
+const readingSelect = {
+  timestamp: true, detakJantung: true, oxygenLevel: true, temperature: true,
+  heartRateVariability: true, steps: true, distanceMeters: true, caloriesKcal: true,
+} as const;
+
+export async function loadReadings(ids: number[], since: Date): Promise<RawReading[]> {
+  return prisma.wearableData.findMany({
+    where: { idWearable: { in: ids }, timestamp: { gte: since } },
+    orderBy: { timestamp: "asc" },
+    select: readingSelect,
+  });
 }
 
 export async function latestBaseline(idLansia: number) {
   return prisma.baseline.findFirst({ where: { idLansia }, orderBy: { tanggalDibentuk: "desc" } });
 }
 
-/** Ringkasan data yang sudah terkumpul untuk membentuk baseline. */
+/** Ringkasan data yang sudah terkumpul: jumlah jam yang punya detak jantung dan rentang harinya. */
 export async function dataProgress(idLansia: number) {
   const ids = await wearableIds(idLansia);
-  const since = new Date(Date.now() - WINDOW_DAYS * 86400_000);
-  const agg = await prisma.wearableData.aggregate({
-    where: { idWearable: { in: ids }, timestamp: { gte: since }, ...completeRow },
-    _count: { _all: true },
-    _min: { timestamp: true },
-    _max: { timestamp: true },
-  });
-  const samples = agg._count._all;
-  const days = agg._min.timestamp && agg._max.timestamp ? (agg._max.timestamp.getTime() - agg._min.timestamp.getTime()) / 86400_000 : 0;
+  const rows = toHourRows(await loadReadings(ids, new Date(Date.now() - WINDOW_DAYS * 86400_000)));
+  const withHr = rows.filter((r) => r.heart_rate !== null);
+  const samples = withHr.length;
+  const days = samples > 1 ? (withHr[samples - 1]!.hour - withHr[0]!.hour) / 24 : 0;
   return { samples, days: Math.round(days * 10) / 10, ready: samples >= MIN_SAMPLES && days >= COLD_START_DAYS };
 }
 
@@ -80,14 +64,10 @@ export interface BaselineStatus {
 
 export async function baselineStatus(idLansia: number): Promise<BaselineStatus> {
   const [progress, base, ids] = await Promise.all([dataProgress(idLansia), latestBaseline(idLansia), wearableIds(idLansia)]);
-  const pola = base ? (base.polaNormal as unknown as PolaNormal) : null;
+  const pola = base && isPolaV2(base.polaNormal) ? base.polaNormal : null;
 
-  // Bandingkan pembacaan terbaru dengan pola normal lansia (skor z per metrik).
-  const latest = pola
-    ? await prisma.wearableData.findFirst({ where: { idWearable: { in: ids }, ...completeRow }, orderBy: { timestamp: "desc" } })
-    : null;
-  const cur = latest ? toRow(latest) : null;
-
+  // Nilai "sekarang" = jam terakhir yang punya data (rata-rata/jumlah jam itu), dibandingkan dengan pola jam yang sama.
+  const hourRows = pola ? toHourRows(await loadReadings(ids, new Date(Date.now() - 36 * 3600_000))) : [];
   return {
     status: pola ? "aktif" : "belajar",
     aiEnabled,
@@ -97,11 +77,17 @@ export async function baselineStatus(idLansia: number): Promise<BaselineStatus> 
     samplesRequired: MIN_SAMPLES,
     updatedAt: base ? base.tanggalDibentuk.toISOString() : null,
     zThreshold: pola ? pola.z_threshold : null,
-    fitur: FEATURES.map((f) => {
-      const normal = pola ? pola.median[f.key] : null;
-      const current = cur ? cur[f.key] : null;
-      const z = pola && cur ? Math.abs(cur[f.key] - pola.median[f.key]) / pola.skala[f.key] : null;
-      return { ...f, normal, current, status: z === null || !pola ? null : z > pola.z_threshold ? "Berubah" : "Normal" };
+    fitur: FEATURE_KEYS.map((key) => {
+      const meta = FEATURE_META[key];
+      const last = [...hourRows].reverse().find((r) => r[key] !== null);
+      const current = last ? (last[key] as number) : null;
+      const d = pola && last && current !== null ? score(pola, key, current, last.hour) : null;
+      return {
+        key, label: meta.label, unit: meta.unit,
+        normal: d ? d.normal : null,
+        current: current === null ? null : Math.round(current * 100) / 100,
+        status: !pola || !d ? null : isAnomalous(pola, d) ? "Berubah" : "Normal",
+      };
     }),
   };
 }
@@ -110,6 +96,7 @@ export type TrainResult = { ok: true; baselineId: number } | { ok: false; reason
 
 /** Latih (atau latih ulang) baseline satu lansia. Gagal dengan alasan jelas bila data belum cukup. */
 export async function trainElderBaseline(idLansia: number): Promise<TrainResult> {
+  // Model AI per lansia adalah bagian wajib baseline, jadi tanpa layanan AI baseline tidak dibentuk.
   if (!aiEnabled) return { ok: false, code: 503, reason: "Layanan AI belum aktif (AI_SERVICE_URL belum diatur)." };
 
   const progress = await dataProgress(idLansia);
@@ -117,37 +104,38 @@ export async function trainElderBaseline(idLansia: number): Promise<TrainResult>
     return {
       ok: false,
       code: 400,
-      reason: `Data belum cukup: terkumpul ${progress.days} dari ${COLD_START_DAYS} hari dan ${progress.samples} dari ${MIN_SAMPLES} pembacaan lengkap.`,
+      reason: `Data belum cukup: terkumpul ${progress.days} dari ${COLD_START_DAYS} hari dan ${progress.samples} dari ${MIN_SAMPLES} jam berdata.`,
     };
   }
 
   const ids = await wearableIds(idLansia);
   const since = new Date(Date.now() - WINDOW_DAYS * 86400_000);
-  const [rows, alerts] = await Promise.all([
-    prisma.wearableData.findMany({
-      where: { idWearable: { in: ids }, timestamp: { gte: since }, ...completeRow },
-      orderBy: { timestamp: "desc" },
-      take: 20000,
-    }),
+  const [readings, alerts] = await Promise.all([
+    loadReadings(ids, since),
     prisma.alert.findMany({ where: { idLansia, waktuDeteksi: { gte: since } }, select: { waktuDeteksi: true } }),
   ]);
 
-  // Buang pembacaan di sekitar alert agar kejadian abnormal tidak masuk ke "pola normal".
-  const alertTimes = alerts.map((a) => a.waktuDeteksi.getTime());
-  let clean = rows.filter((r) => !alertTimes.some((t) => Math.abs(r.timestamp.getTime() - t) <= EXCLUDE_AROUND_ALERT_MS));
-  if (clean.length < MIN_SAMPLES) return { ok: false, code: 400, reason: "Data normal belum cukup setelah membuang pembacaan di sekitar alert." };
+  // Buang jam di sekitar alert agar kejadian abnormal tidak masuk ke "pola normal".
+  const alertHours = alerts.map((a) => Math.floor(a.waktuDeteksi.getTime() / 3600_000));
+  const nearAlert = (hour: number) => alertHours.some((h) => Math.abs(h - hour) <= EXCLUDE_AROUND_ALERT_MS / 3600_000);
+  // Jam yang sedang berjalan belum lengkap (jumlah langkah masih sebagian), jangan dipakai belajar.
+  const currentHour = Math.floor(Date.now() / 3600_000);
+  const rows = toHourRows(readings).filter((r) => r.hour < currentHour && !nearAlert(r.hour));
 
-  // Ratakan ke maksimal MAX_TRAIN_ROWS titik (tersebar merata sepanjang waktu).
-  if (clean.length > MAX_TRAIN_ROWS) {
-    const step = clean.length / MAX_TRAIN_ROWS;
-    clean = Array.from({ length: MAX_TRAIN_ROWS }, (_, i) => clean[Math.floor(i * step)]!);
+  const pola = buildPola(rows);
+  if (Object.keys(pola.fitur).length === 0) {
+    return { ok: false, code: 400, reason: "Data normal belum cukup setelah membuang jam di sekitar alert." };
   }
 
-  const trained = await trainBaseline(clean.map(toRow));
-  if (!trained) return { ok: false, code: 503, reason: "Layanan AI tidak dapat membentuk baseline saat ini." };
+  // Latih model AI per lansia (multivariat) pada baris jam normal; hasilnya (ambang) disimpan bersama pola statistik.
+  const jam = rows.slice(-MAX_JAM_LATIH).map((r) => toAiRow(r));
+  const ai = await trainWearableBaseline(jam);
+  if (!ai) return { ok: false, code: 503, reason: "Layanan AI tidak dapat membentuk baseline saat ini." };
+  pola.jam = jam;
+  pola.iso = ai.iso;
 
   const saved = await prisma.baseline.create({
-    data: { idLansia, polaNormal: trained.pola_normal as object, versiModel: trained.versi_model.slice(0, 50) },
+    data: { idLansia, polaNormal: pola as unknown as object, versiModel: `${VERSI_POLA}|${ai.versi_model}`.slice(0, 50) },
   });
   return { ok: true, baselineId: saved.id };
 }
@@ -157,7 +145,6 @@ export async function trainElderBaseline(idLansia: number): Promise<TrainResult>
  * bila belum punya baseline atau baseline-nya lebih tua dari 24 jam.
  */
 export function startBaselineScheduler() {
-  if (!aiEnabled) return;
   const delayMs = Number(process.env.BASELINE_SCHEDULER_DELAY_SEC ?? 60) * 1000;
   const everyMs = Number(process.env.BASELINE_SCHEDULER_INTERVAL_MIN ?? 360) * 60_000;
 

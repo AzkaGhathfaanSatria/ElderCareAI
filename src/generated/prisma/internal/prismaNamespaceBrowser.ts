@@ -17,8 +17,8 @@
 
 import * as runtime from "@prisma/client/runtime/index-browser"
 
-export type * from '../models.ts'
-export type * from './prismaNamespace.ts'
+export type * from '../models.js'
+export type * from './prismaNamespace.js'
 
 export const Decimal = runtime.Decimal
 
@@ -170,7 +170,10 @@ export const WearableDataScalarFieldEnum = {
   temperature: 'temperature',
   accelerationMagnitude: 'accelerationMagnitude',
   gyroMagnitude: 'gyroMagnitude',
-  heartRateVariability: 'heartRateVariability'
+  heartRateVariability: 'heartRateVariability',
+  steps: 'steps',
+  distanceMeters: 'distanceMeters',
+  caloriesKcal: 'caloriesKcal'
 } as const
 
 export type WearableDataScalarFieldEnum = (typeof WearableDataScalarFieldEnum)[keyof typeof WearableDataScalarFieldEnum]

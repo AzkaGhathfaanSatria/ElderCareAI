@@ -9,8 +9,8 @@
  * 🟢 You can import this file directly.
  */
 import type * as runtime from "@prisma/client/runtime/client"
-import type * as $Enums from "../enums.ts"
-import type * as Prisma from "../internal/prismaNamespace.ts"
+import type * as $Enums from "../enums.js"
+import type * as Prisma from "../internal/prismaNamespace.js"
 
 /**
  * Model WearableData
@@ -35,6 +35,9 @@ export type WearableDataAvgAggregateOutputType = {
   accelerationMagnitude: number | null
   gyroMagnitude: number | null
   heartRateVariability: number | null
+  steps: number | null
+  distanceMeters: number | null
+  caloriesKcal: number | null
 }
 
 export type WearableDataSumAggregateOutputType = {
@@ -46,6 +49,9 @@ export type WearableDataSumAggregateOutputType = {
   accelerationMagnitude: number | null
   gyroMagnitude: number | null
   heartRateVariability: number | null
+  steps: number | null
+  distanceMeters: number | null
+  caloriesKcal: number | null
 }
 
 export type WearableDataMinAggregateOutputType = {
@@ -58,6 +64,9 @@ export type WearableDataMinAggregateOutputType = {
   accelerationMagnitude: number | null
   gyroMagnitude: number | null
   heartRateVariability: number | null
+  steps: number | null
+  distanceMeters: number | null
+  caloriesKcal: number | null
 }
 
 export type WearableDataMaxAggregateOutputType = {
@@ -70,6 +79,9 @@ export type WearableDataMaxAggregateOutputType = {
   accelerationMagnitude: number | null
   gyroMagnitude: number | null
   heartRateVariability: number | null
+  steps: number | null
+  distanceMeters: number | null
+  caloriesKcal: number | null
 }
 
 export type WearableDataCountAggregateOutputType = {
@@ -83,6 +95,9 @@ export type WearableDataCountAggregateOutputType = {
   accelerationMagnitude: number
   gyroMagnitude: number
   heartRateVariability: number
+  steps: number
+  distanceMeters: number
+  caloriesKcal: number
   _all: number
 }
 
@@ -96,6 +111,9 @@ export type WearableDataAvgAggregateInputType = {
   accelerationMagnitude?: true
   gyroMagnitude?: true
   heartRateVariability?: true
+  steps?: true
+  distanceMeters?: true
+  caloriesKcal?: true
 }
 
 export type WearableDataSumAggregateInputType = {
@@ -107,6 +125,9 @@ export type WearableDataSumAggregateInputType = {
   accelerationMagnitude?: true
   gyroMagnitude?: true
   heartRateVariability?: true
+  steps?: true
+  distanceMeters?: true
+  caloriesKcal?: true
 }
 
 export type WearableDataMinAggregateInputType = {
@@ -119,6 +140,9 @@ export type WearableDataMinAggregateInputType = {
   accelerationMagnitude?: true
   gyroMagnitude?: true
   heartRateVariability?: true
+  steps?: true
+  distanceMeters?: true
+  caloriesKcal?: true
 }
 
 export type WearableDataMaxAggregateInputType = {
@@ -131,6 +155,9 @@ export type WearableDataMaxAggregateInputType = {
   accelerationMagnitude?: true
   gyroMagnitude?: true
   heartRateVariability?: true
+  steps?: true
+  distanceMeters?: true
+  caloriesKcal?: true
 }
 
 export type WearableDataCountAggregateInputType = {
@@ -144,6 +171,9 @@ export type WearableDataCountAggregateInputType = {
   accelerationMagnitude?: true
   gyroMagnitude?: true
   heartRateVariability?: true
+  steps?: true
+  distanceMeters?: true
+  caloriesKcal?: true
   _all?: true
 }
 
@@ -244,6 +274,9 @@ export type WearableDataGroupByOutputType = {
   accelerationMagnitude: number | null
   gyroMagnitude: number | null
   heartRateVariability: number | null
+  steps: number | null
+  distanceMeters: number | null
+  caloriesKcal: number | null
   _count: WearableDataCountAggregateOutputType | null
   _avg: WearableDataAvgAggregateOutputType | null
   _sum: WearableDataSumAggregateOutputType | null
@@ -280,6 +313,9 @@ export type WearableDataWhereInput = {
   accelerationMagnitude?: Prisma.FloatNullableFilter<"WearableData"> | number | null
   gyroMagnitude?: Prisma.FloatNullableFilter<"WearableData"> | number | null
   heartRateVariability?: Prisma.FloatNullableFilter<"WearableData"> | number | null
+  steps?: Prisma.IntNullableFilter<"WearableData"> | number | null
+  distanceMeters?: Prisma.FloatNullableFilter<"WearableData"> | number | null
+  caloriesKcal?: Prisma.FloatNullableFilter<"WearableData"> | number | null
   wearable?: Prisma.XOR<Prisma.WearableScalarRelationFilter, Prisma.WearableWhereInput>
 }
 
@@ -294,6 +330,9 @@ export type WearableDataOrderByWithRelationInput = {
   accelerationMagnitude?: Prisma.SortOrderInput | Prisma.SortOrder
   gyroMagnitude?: Prisma.SortOrderInput | Prisma.SortOrder
   heartRateVariability?: Prisma.SortOrderInput | Prisma.SortOrder
+  steps?: Prisma.SortOrderInput | Prisma.SortOrder
+  distanceMeters?: Prisma.SortOrderInput | Prisma.SortOrder
+  caloriesKcal?: Prisma.SortOrderInput | Prisma.SortOrder
   wearable?: Prisma.WearableOrderByWithRelationInput
 }
 
@@ -312,6 +351,9 @@ export type WearableDataWhereUniqueInput = Prisma.AtLeast<{
   accelerationMagnitude?: Prisma.FloatNullableFilter<"WearableData"> | number | null
   gyroMagnitude?: Prisma.FloatNullableFilter<"WearableData"> | number | null
   heartRateVariability?: Prisma.FloatNullableFilter<"WearableData"> | number | null
+  steps?: Prisma.IntNullableFilter<"WearableData"> | number | null
+  distanceMeters?: Prisma.FloatNullableFilter<"WearableData"> | number | null
+  caloriesKcal?: Prisma.FloatNullableFilter<"WearableData"> | number | null
   wearable?: Prisma.XOR<Prisma.WearableScalarRelationFilter, Prisma.WearableWhereInput>
 }, "id" | "idWearable_timestamp">
 
@@ -326,6 +368,9 @@ export type WearableDataOrderByWithAggregationInput = {
   accelerationMagnitude?: Prisma.SortOrderInput | Prisma.SortOrder
   gyroMagnitude?: Prisma.SortOrderInput | Prisma.SortOrder
   heartRateVariability?: Prisma.SortOrderInput | Prisma.SortOrder
+  steps?: Prisma.SortOrderInput | Prisma.SortOrder
+  distanceMeters?: Prisma.SortOrderInput | Prisma.SortOrder
+  caloriesKcal?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.WearableDataCountOrderByAggregateInput
   _avg?: Prisma.WearableDataAvgOrderByAggregateInput
   _max?: Prisma.WearableDataMaxOrderByAggregateInput
@@ -347,6 +392,9 @@ export type WearableDataScalarWhereWithAggregatesInput = {
   accelerationMagnitude?: Prisma.FloatNullableWithAggregatesFilter<"WearableData"> | number | null
   gyroMagnitude?: Prisma.FloatNullableWithAggregatesFilter<"WearableData"> | number | null
   heartRateVariability?: Prisma.FloatNullableWithAggregatesFilter<"WearableData"> | number | null
+  steps?: Prisma.IntNullableWithAggregatesFilter<"WearableData"> | number | null
+  distanceMeters?: Prisma.FloatNullableWithAggregatesFilter<"WearableData"> | number | null
+  caloriesKcal?: Prisma.FloatNullableWithAggregatesFilter<"WearableData"> | number | null
 }
 
 export type WearableDataCreateInput = {
@@ -359,6 +407,9 @@ export type WearableDataCreateInput = {
   accelerationMagnitude?: number | null
   gyroMagnitude?: number | null
   heartRateVariability?: number | null
+  steps?: number | null
+  distanceMeters?: number | null
+  caloriesKcal?: number | null
   wearable: Prisma.WearableCreateNestedOneWithoutDataWearableInput
 }
 
@@ -373,6 +424,9 @@ export type WearableDataUncheckedCreateInput = {
   accelerationMagnitude?: number | null
   gyroMagnitude?: number | null
   heartRateVariability?: number | null
+  steps?: number | null
+  distanceMeters?: number | null
+  caloriesKcal?: number | null
 }
 
 export type WearableDataUpdateInput = {
@@ -385,6 +439,9 @@ export type WearableDataUpdateInput = {
   accelerationMagnitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   gyroMagnitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heartRateVariability?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  steps?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  distanceMeters?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  caloriesKcal?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   wearable?: Prisma.WearableUpdateOneRequiredWithoutDataWearableNestedInput
 }
 
@@ -399,6 +456,9 @@ export type WearableDataUncheckedUpdateInput = {
   accelerationMagnitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   gyroMagnitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heartRateVariability?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  steps?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  distanceMeters?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  caloriesKcal?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
 }
 
 export type WearableDataCreateManyInput = {
@@ -412,6 +472,9 @@ export type WearableDataCreateManyInput = {
   accelerationMagnitude?: number | null
   gyroMagnitude?: number | null
   heartRateVariability?: number | null
+  steps?: number | null
+  distanceMeters?: number | null
+  caloriesKcal?: number | null
 }
 
 export type WearableDataUpdateManyMutationInput = {
@@ -424,6 +487,9 @@ export type WearableDataUpdateManyMutationInput = {
   accelerationMagnitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   gyroMagnitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heartRateVariability?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  steps?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  distanceMeters?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  caloriesKcal?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
 }
 
 export type WearableDataUncheckedUpdateManyInput = {
@@ -437,6 +503,9 @@ export type WearableDataUncheckedUpdateManyInput = {
   accelerationMagnitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   gyroMagnitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heartRateVariability?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  steps?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  distanceMeters?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  caloriesKcal?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
 }
 
 export type WearableDataListRelationFilter = {
@@ -465,6 +534,9 @@ export type WearableDataCountOrderByAggregateInput = {
   accelerationMagnitude?: Prisma.SortOrder
   gyroMagnitude?: Prisma.SortOrder
   heartRateVariability?: Prisma.SortOrder
+  steps?: Prisma.SortOrder
+  distanceMeters?: Prisma.SortOrder
+  caloriesKcal?: Prisma.SortOrder
 }
 
 export type WearableDataAvgOrderByAggregateInput = {
@@ -476,6 +548,9 @@ export type WearableDataAvgOrderByAggregateInput = {
   accelerationMagnitude?: Prisma.SortOrder
   gyroMagnitude?: Prisma.SortOrder
   heartRateVariability?: Prisma.SortOrder
+  steps?: Prisma.SortOrder
+  distanceMeters?: Prisma.SortOrder
+  caloriesKcal?: Prisma.SortOrder
 }
 
 export type WearableDataMaxOrderByAggregateInput = {
@@ -488,6 +563,9 @@ export type WearableDataMaxOrderByAggregateInput = {
   accelerationMagnitude?: Prisma.SortOrder
   gyroMagnitude?: Prisma.SortOrder
   heartRateVariability?: Prisma.SortOrder
+  steps?: Prisma.SortOrder
+  distanceMeters?: Prisma.SortOrder
+  caloriesKcal?: Prisma.SortOrder
 }
 
 export type WearableDataMinOrderByAggregateInput = {
@@ -500,6 +578,9 @@ export type WearableDataMinOrderByAggregateInput = {
   accelerationMagnitude?: Prisma.SortOrder
   gyroMagnitude?: Prisma.SortOrder
   heartRateVariability?: Prisma.SortOrder
+  steps?: Prisma.SortOrder
+  distanceMeters?: Prisma.SortOrder
+  caloriesKcal?: Prisma.SortOrder
 }
 
 export type WearableDataSumOrderByAggregateInput = {
@@ -511,6 +592,9 @@ export type WearableDataSumOrderByAggregateInput = {
   accelerationMagnitude?: Prisma.SortOrder
   gyroMagnitude?: Prisma.SortOrder
   heartRateVariability?: Prisma.SortOrder
+  steps?: Prisma.SortOrder
+  distanceMeters?: Prisma.SortOrder
+  caloriesKcal?: Prisma.SortOrder
 }
 
 export type WearableDataCreateNestedManyWithoutWearableInput = {
@@ -573,6 +657,9 @@ export type WearableDataCreateWithoutWearableInput = {
   accelerationMagnitude?: number | null
   gyroMagnitude?: number | null
   heartRateVariability?: number | null
+  steps?: number | null
+  distanceMeters?: number | null
+  caloriesKcal?: number | null
 }
 
 export type WearableDataUncheckedCreateWithoutWearableInput = {
@@ -585,6 +672,9 @@ export type WearableDataUncheckedCreateWithoutWearableInput = {
   accelerationMagnitude?: number | null
   gyroMagnitude?: number | null
   heartRateVariability?: number | null
+  steps?: number | null
+  distanceMeters?: number | null
+  caloriesKcal?: number | null
 }
 
 export type WearableDataCreateOrConnectWithoutWearableInput = {
@@ -627,6 +717,9 @@ export type WearableDataScalarWhereInput = {
   accelerationMagnitude?: Prisma.FloatNullableFilter<"WearableData"> | number | null
   gyroMagnitude?: Prisma.FloatNullableFilter<"WearableData"> | number | null
   heartRateVariability?: Prisma.FloatNullableFilter<"WearableData"> | number | null
+  steps?: Prisma.IntNullableFilter<"WearableData"> | number | null
+  distanceMeters?: Prisma.FloatNullableFilter<"WearableData"> | number | null
+  caloriesKcal?: Prisma.FloatNullableFilter<"WearableData"> | number | null
 }
 
 export type WearableDataCreateManyWearableInput = {
@@ -639,6 +732,9 @@ export type WearableDataCreateManyWearableInput = {
   accelerationMagnitude?: number | null
   gyroMagnitude?: number | null
   heartRateVariability?: number | null
+  steps?: number | null
+  distanceMeters?: number | null
+  caloriesKcal?: number | null
 }
 
 export type WearableDataUpdateWithoutWearableInput = {
@@ -651,6 +747,9 @@ export type WearableDataUpdateWithoutWearableInput = {
   accelerationMagnitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   gyroMagnitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heartRateVariability?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  steps?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  distanceMeters?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  caloriesKcal?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
 }
 
 export type WearableDataUncheckedUpdateWithoutWearableInput = {
@@ -663,6 +762,9 @@ export type WearableDataUncheckedUpdateWithoutWearableInput = {
   accelerationMagnitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   gyroMagnitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heartRateVariability?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  steps?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  distanceMeters?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  caloriesKcal?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
 }
 
 export type WearableDataUncheckedUpdateManyWithoutWearableInput = {
@@ -675,6 +777,9 @@ export type WearableDataUncheckedUpdateManyWithoutWearableInput = {
   accelerationMagnitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   gyroMagnitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heartRateVariability?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  steps?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  distanceMeters?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  caloriesKcal?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
 }
 
 
@@ -690,6 +795,9 @@ export type WearableDataSelect<ExtArgs extends runtime.Types.Extensions.Internal
   accelerationMagnitude?: boolean
   gyroMagnitude?: boolean
   heartRateVariability?: boolean
+  steps?: boolean
+  distanceMeters?: boolean
+  caloriesKcal?: boolean
   wearable?: boolean | Prisma.WearableDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["wearableData"]>
 
@@ -704,6 +812,9 @@ export type WearableDataSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   accelerationMagnitude?: boolean
   gyroMagnitude?: boolean
   heartRateVariability?: boolean
+  steps?: boolean
+  distanceMeters?: boolean
+  caloriesKcal?: boolean
   wearable?: boolean | Prisma.WearableDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["wearableData"]>
 
@@ -718,6 +829,9 @@ export type WearableDataSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   accelerationMagnitude?: boolean
   gyroMagnitude?: boolean
   heartRateVariability?: boolean
+  steps?: boolean
+  distanceMeters?: boolean
+  caloriesKcal?: boolean
   wearable?: boolean | Prisma.WearableDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["wearableData"]>
 
@@ -732,9 +846,12 @@ export type WearableDataSelectScalar = {
   accelerationMagnitude?: boolean
   gyroMagnitude?: boolean
   heartRateVariability?: boolean
+  steps?: boolean
+  distanceMeters?: boolean
+  caloriesKcal?: boolean
 }
 
-export type WearableDataOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "idWearable" | "detakJantung" | "polaTidur" | "timestamp" | "oxygenLevel" | "temperature" | "accelerationMagnitude" | "gyroMagnitude" | "heartRateVariability", ExtArgs["result"]["wearableData"]>
+export type WearableDataOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "idWearable" | "detakJantung" | "polaTidur" | "timestamp" | "oxygenLevel" | "temperature" | "accelerationMagnitude" | "gyroMagnitude" | "heartRateVariability" | "steps" | "distanceMeters" | "caloriesKcal", ExtArgs["result"]["wearableData"]>
 export type WearableDataInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   wearable?: boolean | Prisma.WearableDefaultArgs<ExtArgs>
 }
@@ -761,6 +878,9 @@ export type $WearableDataPayload<ExtArgs extends runtime.Types.Extensions.Intern
     accelerationMagnitude: number | null
     gyroMagnitude: number | null
     heartRateVariability: number | null
+    steps: number | null
+    distanceMeters: number | null
+    caloriesKcal: number | null
   }, ExtArgs["result"]["wearableData"]>
   composites: {}
 }
@@ -1195,6 +1315,9 @@ export interface WearableDataFieldRefs {
   readonly accelerationMagnitude: Prisma.FieldRef<"WearableData", 'Float'>
   readonly gyroMagnitude: Prisma.FieldRef<"WearableData", 'Float'>
   readonly heartRateVariability: Prisma.FieldRef<"WearableData", 'Float'>
+  readonly steps: Prisma.FieldRef<"WearableData", 'Int'>
+  readonly distanceMeters: Prisma.FieldRef<"WearableData", 'Float'>
+  readonly caloriesKcal: Prisma.FieldRef<"WearableData", 'Float'>
 }
     
 

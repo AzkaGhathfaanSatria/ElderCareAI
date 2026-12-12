@@ -156,6 +156,11 @@ model WearableData {
   gyroMagnitude         Float? @map("gyro_magnitude")
   heartRateVariability  Float? @map("heart_rate_variability")
 
+  // Aktivitas per interval pengukuran (jumlah langkah, meter, kkal total). Total harian = SUM per hari.
+  steps          Int?   @map("steps")
+  distanceMeters Float? @map("distance_meters")
+  caloriesKcal   Float? @map("calories_kcal")
+
   wearable Wearable @relation(fields: [idWearable], references: [id])
 
   @@unique([idWearable, timestamp])

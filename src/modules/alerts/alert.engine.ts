@@ -2,6 +2,7 @@ import prisma from "../../lib/prisma";
 import { publish } from "../../common/events";
 import { inferSensor } from "../../integrations/aiClient";
 import { latestBaseline } from "../baseline/baseline.service";
+import { isPolaV2 } from "../baseline/baseline.stats";
 import { kickOutbox } from "../notifications/outbox";
 
 // Ambang bisa diubah lewat env tanpa menyentuh kode.
@@ -9,6 +10,9 @@ const HR_HIGH = Number(process.env.ALERT_HR_HIGH ?? 120);
 const HR_LOW = Number(process.env.ALERT_HR_LOW ?? 45);
 const HR_CRIT_HIGH = Number(process.env.ALERT_HR_CRIT_HIGH ?? 140);
 const HR_CRIT_LOW = Number(process.env.ALERT_HR_CRIT_LOW ?? 40);
+const SPO2_LOW = Number(process.env.ALERT_SPO2_LOW ?? 90);
+const SPO2_CRIT = Number(process.env.ALERT_SPO2_CRIT ?? 85);
+const SPO2_MAX_AGE_MIN = Number(process.env.ALERT_SPO2_MAX_AGE_MIN ?? 30);
 const CONSECUTIVE = Number(process.env.ALERT_CONSECUTIVE ?? 3);
 const COOLDOWN_MIN = Number(process.env.ALERT_COOLDOWN_MIN ?? 30);
 
@@ -47,10 +51,32 @@ export async function evaluateWearable(idWearable: number, idLansia: number) {
 }
 
 /**
+ * Aturan keselamatan SpO2 (tanpa baseline/AI, aktif sejak hari pertama): saturasi oksigen di bawah ambang (default 90%)
+ * pada N pembacaan terakhir berturut-turut. Di bawah 85% = tinggi. Sensor jam di pergelangan mudah meleset, jadi satu
+ * pembacaan rendah tidak cukup, dan pembacaan terbaru harus masih segar (data lama dari sync terlambat tidak memicu alert).
+ */
+export async function evaluateSpo2(idWearable: number, idLansia: number, now = new Date()) {
+  const last = await prisma.wearableData.findMany({
+    where: { idWearable, oxygenLevel: { not: null } },
+    orderBy: { timestamp: "desc" },
+    take: CONSECUTIVE,
+    select: { oxygenLevel: true, timestamp: true },
+  });
+  if (last.length < CONSECUTIVE) return null;
+  if (now.getTime() - last[0]!.timestamp.getTime() > SPO2_MAX_AGE_MIN * 60_000) return null;
+  const v = last.map((r) => r.oxygenLevel as number);
+  if (!v.every((x) => x < SPO2_LOW)) return null;
+
+  const severity: Level = v.every((x) => x < SPO2_CRIT) ? "tinggi" : "sedang";
+  const bucket = Math.floor(now.getTime() / (COOLDOWN_MIN * 60_000));
+  return raiseAlert({ idLansia, jenis: "Saturasi oksigen (SpO2) terlalu rendah", severity, dedupKey: `spo2:${idLansia}:low:${bucket}` });
+}
+
+/**
  * Buat alert (dedup + cooldown lewat dedupKey unik) beserta SEMUA baris notifikasi `pending` dalam satu transaksi,
  * lalu picu pengirim (outbox) dan dorong event realtime. Bila dedupKey sudah ada, transaksi dibatalkan dan hasilnya null.
  */
-async function raiseAlert(a: { idLansia: number; jenis: string; severity: Level; dedupKey: string; idPrediksi?: bigint; idJatuh?: bigint; idBaseline?: number; fall?: boolean }) {
+export async function raiseAlert(a: { idLansia: number; jenis: string; severity: Level; dedupKey: string; idPrediksi?: bigint; idJatuh?: bigint; idBaseline?: number; fall?: boolean }) {
   const recipients = await planRecipients(a.idLansia, a.severity);
 
   let alert;
@@ -118,7 +144,8 @@ export async function evaluateSensor(idWearable: number, idLansia: number, at: D
     gyro_magnitude: cur.gyroMagnitude,
     heart_rate_variability: cur.heartRateVariability,
     riwayat_gyro_magnitude: riwayat,
-    pola_normal: baseline?.polaNormal,
+    // Baseline v2 (jam pintar) bukan format yang dipahami model AI; hanya baseline lama yang dikirim.
+    pola_normal: baseline && !isPolaV2(baseline.polaNormal) ? baseline.polaNormal : undefined,
   });
   if (!r || r.status === "NORMAL") return null;
 

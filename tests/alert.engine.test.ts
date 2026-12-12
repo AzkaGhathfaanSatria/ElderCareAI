@@ -7,7 +7,7 @@ jest.mock("../src/modules/baseline/baseline.service", () => ({ latestBaseline: j
 jest.mock("../src/modules/notifications/outbox", () => ({ kickOutbox: jest.fn() }));
 
 import { publish } from "../src/common/events";
-import { evaluateWearable, planRecipients } from "../src/modules/alerts/alert.engine";
+import { evaluateSpo2, evaluateWearable, planRecipients } from "../src/modules/alerts/alert.engine";
 import { kickOutbox } from "../src/modules/notifications/outbox";
 
 const COOLDOWN_MS = 30 * 60_000; // ALERT_COOLDOWN_MIN default
@@ -180,5 +180,46 @@ describe("penerima dan filter level (planRecipients)", () => {
     setup({ readings: [] });
     prismaMock.lansia.findUnique.mockResolvedValue(null);
     expect(await planRecipients(99, "tinggi")).toEqual([]);
+  });
+});
+
+
+describe("ambang SpO2 (evaluateSpo2)", () => {
+  const now = new Date("2026-12-12T12:00:00Z");
+  const spo2 = (minAgo: number[], ...vals: number[]) =>
+    vals.map((oxygenLevel, i) => ({ oxygenLevel, timestamp: new Date(now.getTime() - minAgo[i]! * 60_000) }));
+  const setupSpo2 = (rows: ReturnType<typeof spo2>) => {
+    setup({ readings: [] });
+    prismaMock.wearableData.findMany.mockResolvedValue(rows);
+  };
+
+  it("tidak ada alert bila pembacaan kurang dari 3", async () => {
+    setupSpo2(spo2([1, 2], 85, 85));
+    expect(await evaluateSpo2(1, 1, now)).toBeNull();
+    expect(prismaMock.alert.create).not.toHaveBeenCalled();
+  });
+
+  it("tidak ada alert bila hanya sebagian di bawah 90 (anti satu pembacaan meleset)", async () => {
+    setupSpo2(spo2([1, 2, 3], 88, 95, 88));
+    await evaluateSpo2(1, 1, now);
+    expect(prismaMock.alert.create).not.toHaveBeenCalled();
+  });
+
+  it("alert 'sedang' bila 3 pembacaan berturut-turut di bawah 90", async () => {
+    setupSpo2(spo2([1, 2, 3], 88, 87, 89));
+    await evaluateSpo2(1, 1, now);
+    expect(alertData()).toMatchObject({ idLansia: 1, jenisAnomali: "Saturasi oksigen (SpO2) terlalu rendah", tingkatKeparahan: "sedang" });
+  });
+
+  it("alert 'tinggi' bila ketiganya di bawah 85", async () => {
+    setupSpo2(spo2([1, 2, 3], 83, 82, 84));
+    await evaluateSpo2(1, 1, now);
+    expect(alertData().tingkatKeparahan).toBe("tinggi");
+  });
+
+  it("data lama (sync terlambat >30 menit) tidak memicu alert", async () => {
+    setupSpo2(spo2([45, 46, 47], 80, 80, 80));
+    expect(await evaluateSpo2(1, 1, now)).toBeNull();
+    expect(prismaMock.alert.create).not.toHaveBeenCalled();
   });
 });
