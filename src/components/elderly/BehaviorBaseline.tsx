@@ -82,7 +82,7 @@ function BehaviorBaseline({ elderId }: BehaviorBaselineProps) {
 
           <p className="mt-2 text-xs text-muted">
             Data terkumpul: {info.daysCollected.toLocaleString("id-ID")} dari {info.daysRequired}{" "}
-            hari · {info.samples} dari {info.samplesRequired} pembacaan
+            hari · {info.samples} dari {info.samplesRequired} jam berdata
           </p>
 
           {!info.aiEnabled && (

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   type CameraStream,
   getCameraMjpegUrl,
+  getCameraPose,
   getCameraStream,
   getCameraStreamTicket,
   startCameraStream,
@@ -13,6 +14,7 @@ import {
 } from "../../services/backendApi";
 import Badge from "../ui/Badge";
 import Button from "../ui/Button";
+import PoseOverlay from "./PoseOverlay";
 
 const STATE_LABEL: Record<
   CameraStream["state"],
@@ -54,6 +56,8 @@ export default function CameraLiveView({ deviceId, canManage }: CameraLiveViewPr
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [gaveUp, setGaveUp] = useState(false);
+  const [showPose, setShowPose] = useState(true);
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const attempts = useRef(0);
   const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -66,6 +70,19 @@ export default function CameraLiveView({ deviceId, canManage }: CameraLiveViewPr
   const isActive = Boolean(
     stream && (stream.enabled || stream.state === "running" || stream.state === "starting"),
   );
+
+  // Hasil YOLO terbaru untuk overlay: dipoll cepat, tetapi hanya saat video tampil dan overlay menyala.
+  const poseQuery = useQuery({
+    queryKey: ["camera-pose", deviceId],
+    queryFn: () => getCameraPose(deviceId),
+    enabled: isActive && tabVisible && ready && showPose,
+    refetchInterval: 500,
+    gcTime: 0,
+  });
+  // Hasil yang sudah lama (orang pergi / AI berhenti) tidak digambar agar tidak menempel di layar.
+  const pose = poseQuery.data;
+  const poseObjek =
+    showPose && pose && pose.umurMs !== null && pose.umurMs < 2500 ? pose.objek : [];
 
   // Tiket hanya diperiksa saat koneksi dibuka, jadi tidak perlu diperbarui berkala:
   // cukup minta tiket baru saat gambar gagal dimuat (mis. koneksi putus).
@@ -191,6 +208,7 @@ export default function CameraLiveView({ deviceId, canManage }: CameraLiveViewPr
         {mjpegUrl && !gaveUp ? (
           // biome-ignore lint/performance/noImgElement: MJPEG (multipart) tidak didukung next/image
           <img
+            ref={imgRef}
             key={mjpegUrl}
             src={mjpegUrl}
             alt="Livecam CCTV"
@@ -199,6 +217,8 @@ export default function CameraLiveView({ deviceId, canManage }: CameraLiveViewPr
             className="h-full w-full object-contain"
           />
         ) : null}
+
+        {ready && showPose && <PoseOverlay objek={poseObjek} imgRef={imgRef} />}
 
         {!ready && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-4 text-center text-sm text-white/80">
@@ -242,6 +262,27 @@ export default function CameraLiveView({ deviceId, canManage }: CameraLiveViewPr
           </span>
         )}
       </div>
+
+      {ready && (
+        <div className="space-y-1">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink">
+            <input
+              type="checkbox"
+              checked={showPose}
+              onChange={(e) => setShowPose(e.target.checked)}
+              className="h-3.5 w-3.5 accent-current"
+            />
+            Tampilkan deteksi AI (YOLO)
+          </label>
+          {showPose && (
+            <p className="text-xs text-muted">
+              Kotak = orang terdeteksi beserta kelas dan tingkat keyakinan (hijau = normal, merah = jatuh).
+              Titik dan garis kuning = kerangka tubuh (kepala, bahu, siku, pinggul, lutut) yang dipakai AI
+              untuk menilai postur.
+            </p>
+          )}
+        </div>
+      )}
 
       {stream.state === "error" && stream.logs.length > 0 && (
         <p className="text-xs text-danger" role="status">

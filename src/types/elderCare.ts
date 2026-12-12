@@ -23,6 +23,16 @@ export interface Health {
   sleep: number;
   sleepUnit: string;
   risk: AlertLevel;
+  /** Metrik dari jam pintar; undefined bila belum ada datanya. */
+  /** Waktu pengukuran data jam terakhir (ISO); null/undefined bila belum pernah ada. */
+  lastDataAt?: string | undefined;
+  oxygen?: number | undefined;
+  temperature?: number | undefined;
+  hrv?: number | undefined;
+  /** Total hari ini. */
+  steps?: number | undefined;
+  distanceMeters?: number | undefined;
+  caloriesKcal?: number | undefined;
 }
 
 export interface ActivityHistoryItem {

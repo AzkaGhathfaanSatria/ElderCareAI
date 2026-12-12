@@ -657,6 +657,13 @@ function normalizeMonitoringData(
       sleep: pickNumber(health, "sleep", "sleepHours", "durasi_tidur") ?? 0,
       sleepUnit: "Jam",
       risk,
+      lastDataAt: pickString(health, "lastDataAt"),
+      oxygen: pickNumber(health, "oxygen", "spo2"),
+      temperature: pickNumber(health, "temperature", "suhu"),
+      hrv: pickNumber(health, "hrv"),
+      steps: pickNumber(health, "steps", "langkah"),
+      distanceMeters: pickNumber(health, "distanceMeters"),
+      caloriesKcal: pickNumber(health, "caloriesKcal"),
     },
     activityHistory: activity.map((item) => ({
       day: pickString(item, "day", "hari", "date", "tanggal") ?? "",
@@ -756,6 +763,22 @@ export const getCameraStreamTicket = (deviceId: string) =>
   backendFetch<{ ticket: string }>(streamPath(deviceId, "/ticket"), { method: "POST" });
 export const getCameraMjpegUrl = (deviceId: string, ticket: string) =>
   `${API_BASE_URL}${streamPath(deviceId, "/mjpeg")}?ticket=${encodeURIComponent(ticket)}`;
+/** Satu orang terdeteksi YOLO; semua koordinat 0..1 terhadap frame. */
+export interface CameraPoseObject {
+  kelas: string;
+  confidence: number;
+  /** [x1, y1, x2, y2] */
+  kotak: [number, number, number, number];
+  /** [x, y, confidence] per titik tubuh. */
+  keypoints: Array<[number, number, number]> | null;
+}
+export interface CameraPose {
+  /** Umur hasil deteksi terbaru (ms, dihitung server); null bila belum ada. */
+  umurMs: number | null;
+  objek: CameraPoseObject[];
+}
+export const getCameraPose = (deviceId: string) =>
+  backendFetch<CameraPose>(streamPath(deviceId, "/pose"));
 export const getCameraFrame = (deviceId: string) =>
   backendFetch<CameraFrame>(streamPath(deviceId, "/frame"));
 export const saveCameraStream = (deviceId: string, input: CameraStreamInput) =>
