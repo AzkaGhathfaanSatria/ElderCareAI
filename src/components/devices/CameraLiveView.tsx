@@ -218,7 +218,7 @@ export default function CameraLiveView({ deviceId, canManage }: CameraLiveViewPr
           />
         ) : null}
 
-        {ready && showPose && <PoseOverlay objek={poseObjek} imgRef={imgRef} />}
+        {ready && showPose && <PoseOverlay objek={poseObjek} jatuhKonfirmasi={pose?.jatuhKonfirmasi ?? false} imgRef={imgRef} />}
 
         {!ready && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-4 text-center text-sm text-white/80">
@@ -276,7 +276,7 @@ export default function CameraLiveView({ deviceId, canManage }: CameraLiveViewPr
           </label>
           {showPose && (
             <p className="text-xs text-muted">
-              Kotak = orang terdeteksi beserta kelas dan tingkat keyakinan (hijau = normal, merah = jatuh).
+              Kotak = orang terdeteksi beserta kelas dan tingkat keyakinan (hijau = normal, kuning "Fall?" = dugaan sesaat, merah = jatuh bertahan dan memicu alarm).
               Titik dan garis kuning = kerangka tubuh (kepala, bahu, siku, pinggul, lutut) yang dipakai AI
               untuk menilai postur.
             </p>

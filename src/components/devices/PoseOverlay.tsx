@@ -10,6 +10,16 @@ const COCO_SKELETON: Array<[number, number]> = [
   [5, 11], [6, 12], [11, 12], // badan
   [11, 13], [13, 15], [12, 14], [14, 16], // kaki
 ];
+/**
+ * Rangka model fall-detection (Roboflow caterpillar-dlcux/fall-detection-apsso), 12 titik:
+ * 0 kepala, 1 leher/dada, 2 tengah badan, 3 pinggul, 4 lutut, 5 kaki, 6 lutut, 7 kaki,
+ * 8 siku, 9 tangan, 10 siku, 11 tangan (urutan dibaca dari gambar berlabel dataset).
+ */
+const FALL12_SKELETON: Array<[number, number]> = [
+  [0, 1], [1, 2], [2, 3], // kepala - badan - pinggul
+  [3, 4], [4, 5], [3, 6], [6, 7], // kaki
+  [1, 8], [8, 9], [1, 10], [10, 11], // lengan
+];
 const KP_MIN_CONF = 0.3;
 
 function isFall(kelas: string) {
@@ -19,6 +29,8 @@ function isFall(kelas: string) {
 
 interface PoseOverlayProps {
   objek: CameraPoseObject[];
+  /** Fall sudah bertahan (lolos penyaring server). Sebelum itu deteksi Fall ditampilkan kuning sebagai dugaan. */
+  jatuhKonfirmasi?: boolean;
   /** Elemen <img> video; dipakai untuk menghitung area gambar sebenarnya (object-contain). */
   imgRef: React.RefObject<HTMLImageElement | null>;
 }
@@ -27,7 +39,7 @@ interface PoseOverlayProps {
  * Menggambar kotak, label kelas + confidence, titik tubuh, dan rangka hasil YOLO di atas video.
  * Koordinat sudah 0..1 sehingga cukup dipetakan ke area gambar yang tampil (tanpa bar hitam object-contain).
  */
-export default function PoseOverlay({ objek, imgRef }: PoseOverlayProps) {
+export default function PoseOverlay({ objek, jatuhKonfirmasi = false, imgRef }: PoseOverlayProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -57,15 +69,18 @@ export default function PoseOverlay({ objek, imgRef }: PoseOverlayProps) {
       const py = (y: number) => oy + y * h;
 
       for (const o of objek) {
-        const color = isFall(o.kelas) ? "#ef4444" : "#22c55e";
+        const dugaan = isFall(o.kelas) && !jatuhKonfirmasi;
+        const color = isFall(o.kelas) ? (dugaan ? "#f59e0b" : "#ef4444") : "#22c55e";
         const [x1, y1, x2, y2] = o.kotak;
 
         // Rangka dan titik tubuh.
         if (o.keypoints) {
           ctx.lineWidth = 2;
           ctx.strokeStyle = "#facc15";
-          if (o.keypoints.length === 17) {
-            for (const [a, b] of COCO_SKELETON) {
+          const skeleton =
+            o.keypoints.length === 17 ? COCO_SKELETON : o.keypoints.length === 12 ? FALL12_SKELETON : null;
+          if (skeleton) {
+            for (const [a, b] of skeleton) {
               const ka = o.keypoints[a];
               const kb = o.keypoints[b];
               if (!ka || !kb || ka[2] < KP_MIN_CONF || kb[2] < KP_MIN_CONF) continue;
@@ -91,7 +106,7 @@ export default function PoseOverlay({ objek, imgRef }: PoseOverlayProps) {
         ctx.lineWidth = 2;
         ctx.strokeStyle = color;
         ctx.strokeRect(px(x1), py(y1), px(x2) - px(x1), py(y2) - py(y1));
-        const label = `${o.kelas} ${(o.confidence * 100).toFixed(0)}%`;
+        const label = `${dugaan ? `${o.kelas}?` : o.kelas} ${(o.confidence * 100).toFixed(0)}%`;
         ctx.font = "600 12px system-ui, sans-serif";
         const tw = ctx.measureText(label).width + 10;
         const ly = Math.max(py(y1) - 20, 0);
@@ -107,7 +122,7 @@ export default function PoseOverlay({ objek, imgRef }: PoseOverlayProps) {
     const ro = new ResizeObserver(draw);
     ro.observe(canvas);
     return () => ro.disconnect();
-  }, [objek, imgRef]);
+  }, [objek, jatuhKonfirmasi, imgRef]);
 
   return (
     <canvas

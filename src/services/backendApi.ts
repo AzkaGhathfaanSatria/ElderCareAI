@@ -776,6 +776,8 @@ export interface CameraPose {
   /** Umur hasil deteksi terbaru (ms, dihitung server); null bila belum ada. */
   umurMs: number | null;
   objek: CameraPoseObject[];
+  /** Postur Fall sudah bertahan (lolos penyaring server); sebelum itu hanya dugaan sesaat. */
+  jatuhKonfirmasi?: boolean;
 }
 export const getCameraPose = (deviceId: string) =>
   backendFetch<CameraPose>(streamPath(deviceId, "/pose"));
