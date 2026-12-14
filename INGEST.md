@@ -45,8 +45,10 @@ POST /ingest/camera   Header: X-Device-Key: ecc_xxx   Content-Type: image/jpeg |
 Badan request = bytes gambar mentah (maks 8 MB), satu frame per request. Disarankan 1-2 fps.
 - Frame hanya dikirim ke layanan AI (/infer/pose) dari memori; TIDAK disimpan di disk/DB/log (NFR-06).
 - Hanya deteksi kelas `Fall` (confidence >= 0.5) yang disimpan ke tb_deteksi_yolo (bbox + 12 keypoint). Frame normal tidak disimpan.
-- Alert "Jatuh terdeteksi (kamera)" dibuat bila >= 3 deteksi Fall dari kamera yang sama dalam 10 detik.
-  Ubah lewat .env: FALL_FRAMES_REQUIRED, FALL_WINDOW_SEC, FALL_MIN_CONF, AI_POSE_TIMEOUT_MS.
+- Alert "Jatuh terdeteksi (kamera)" dibuat bila postur Fall BERTAHAN: minimal 70% frame (termasuk frame normal) dalam
+  5 detik terakhir berstatus Fall, dengan minimal 3 frame yang mencakup >= 60% jendela. Gerakan sesaat (menunduk cepat)
+  tidak lolos. Ubah lewat .env: FALL_SUSTAIN_SEC (5), FALL_RATIO (0.7), FALL_MIN_SAMPLES (3), FALL_MIN_SPAN_RATIO (0.6),
+  FALL_MIN_CONF (0.5), AI_POSE_TIMEOUT_MS.
 - Jatuh dari kamera dan dari sensor memakai satu kejadian + satu alert per cooldown 30 menit (tidak ganda).
 - Layanan AI mati -> 503 (kamera sebaiknya mengirim ulang). Kamera mati -> status "Terputus" setelah 15 menit.
 - Keluarga/medis menjawab "Ya, benar jatuh" / "Alarm palsu" di kartu peringatan (tb_kejadian_jatuh.konfirmasi / false_alarm).
@@ -81,7 +83,7 @@ Tips agar hasil baik:
 - Pasang kamera sehingga SELURUH tubuh terlihat (bukan close-up). Pada uji foto close-up dua orang berdiri, model
   menjawab "Fall" dengan confidence 0.28; ambang FALL_MIN_CONF=0.5 menyaringnya. Jangan turunkan ambang tanpa data uji.
 - Kamera/sudut/pencahayaan yang berbeda dari data latih bisa menurunkan akurasi. Uji dulu dengan skenario terkontrol
-  (orang berbaring di kasur/matras), lihat angka "JATUH n/3", baru sesuaikan FALL_FRAMES_REQUIRED / FALL_WINDOW_SEC.
+  (orang berbaring di kasur/matras), lihat angka "JATUH n/total frame", baru sesuaikan FALL_SUSTAIN_SEC / FALL_RATIO.
 - Di laptop CPU (mis. i3) inferensi lebih lambat dari 0.12 dtk; mulai dari --fps 1. Program akan memberi peringatan
   jika pengiriman lebih lambat dari interval.
 - Model dimuat saat Flask menyala (POSE_WARMUP=1) sehingga frame pertama tidak lambat; set 0 untuk menonaktifkan.

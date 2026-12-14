@@ -1,4 +1,5 @@
 import { Response, Router } from "express";
+import { currentVerdict } from "./fall.tracker";
 import { z } from "zod";
 import prisma from "../../lib/prisma";
 import { authenticate, AuthRequest } from "../../common/middleware/auth.middleware";
@@ -141,7 +142,7 @@ router.get("/devices/:id/stream/pose", async (req: AuthRequest, res) => {
     const cam = await findCamera(req, String(req.params.id));
     if (!cam) return res.status(404).json({ success: false, message: "Kamera tidak ditemukan" });
     res.setHeader("Cache-Control", "no-store");
-    return res.json(getLatestPose(cam.id));
+    return res.json({ ...getLatestPose(cam.id), jatuhKonfirmasi: currentVerdict(cam.id).confirmed });
   } catch (e) { return fail(res, e, "Gagal mengambil deteksi kamera"); }
 });
 

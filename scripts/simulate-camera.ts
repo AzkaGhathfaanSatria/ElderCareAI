@@ -36,7 +36,7 @@ const frame = readFileSync(image);
     const res = await fetch(`${url}/ingest/camera`, { method: "POST", headers: { "Content-Type": type, "X-Device-Key": key! }, body: frame });
     const body: any = await res.json().catch(() => ({}));
     if (!res.ok) console.log(`frame ${i}: ${res.status} ${body.message ?? ""}`);
-    else console.log(`frame ${i}: ${body.fall ? `JATUH ${body.fallFrames}/${body.required}` : "tidak jatuh"}${body.alertRaised ? "  -> ALERT DIKIRIM" : ""}  ${JSON.stringify(body.deteksi)}`);
+    else console.log(`frame ${i}: ${body.fall ? `JATUH ${body.fallFrames}/${body.windowFrames} frame${body.confirmed ? " (bertahan)" : ""}` : "tidak jatuh"}${body.alertRaised ? "  -> ALERT DIKIRIM" : ""}  ${JSON.stringify(body.deteksi)}`);
     await new Promise((r) => setTimeout(r, 1000 / fps));
   }
 })();
