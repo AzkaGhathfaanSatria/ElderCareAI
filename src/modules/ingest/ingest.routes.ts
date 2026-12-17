@@ -8,7 +8,7 @@ import { evaluateBaselineAnomaly } from "../baseline/baseline.detect";
 import { inferPose, isFallClass } from "../../integrations/aiClient";
 import { hasPreviewViewer, INTERNAL_TOKEN, pushPreviewFrame, setLatestFrame, setLatestPose } from "../camera/camera.worker";
 import { toPoseObjects } from "../camera/pose.overlay";
-import { recordFrame } from "../camera/fall.tracker";
+import { fallConfigFromEnv, recordFrame } from "../camera/fall.tracker";
 
 export function hashDeviceKey(key: string) {
   return createHash("sha256").update(key).digest("hex");
@@ -164,6 +164,8 @@ router.post("/ingest/wearable", deviceAuth, async (req: DeviceRequest, res) => {
 // dalam FALL_SUSTAIN_SEC detik terakhir berstatus Fall (lihat fall.tracker.ts). Kedipan sesaat (menunduk cepat)
 // tidak lolos. Hanya frame Fall yang disimpan ke DB sebagai bukti; frame normal tidak disimpan (hemat DB + privasi).
 const FALL_MIN_CONF = Number(process.env.FALL_MIN_CONF ?? 0.5);
+/** Dipertahankan di balasan sebagai `required` agar klien lama (camera_bridge) tetap kompatibel. */
+const FALL_MIN_SAMPLES = fallConfigFromEnv().minSamples;
 
 interface CameraRequest extends Request {
   camera?: { id: number; idLansia: number };
@@ -228,7 +230,7 @@ router.post("/ingest/camera", cameraAuth, express.raw({ type: IMAGE_TYPES, limit
     // Setiap frame dicatat (juga yang normal/tanpa orang) agar porsi frame Fall bisa dihitung.
     const verdict = recordFrame(idKamera, falls.length > 0);
     if (falls.length === 0) {
-      return res.json({ success: true, fall: false, fallFrames: verdict.fallFrames, windowFrames: verdict.windowFrames, confirmed: false, alertRaised: false, previewActive, deteksi: summary });
+      return res.json({ success: true, fall: false, fallFrames: verdict.fallFrames, windowFrames: verdict.windowFrames, required: FALL_MIN_SAMPLES, confirmed: false, alertRaised: false, previewActive, deteksi: summary });
     }
 
     const best = falls.reduce((a, b) => (b.confidence > a.confidence ? b : a));
@@ -249,7 +251,7 @@ router.post("/ingest/camera", cameraAuth, express.raw({ type: IMAGE_TYPES, limit
       const alert = await raiseFall({ idLansia, jenis: "Jatuh terdeteksi (kamera)", idDeteksi: row.id });
       alertRaised = Boolean(alert);
     }
-    return res.json({ success: true, fall: true, fallFrames: verdict.fallFrames, windowFrames: verdict.windowFrames, confirmed: verdict.confirmed, alertRaised, previewActive, deteksi: summary });
+    return res.json({ success: true, fall: true, fallFrames: verdict.fallFrames, windowFrames: verdict.windowFrames, required: FALL_MIN_SAMPLES, confirmed: verdict.confirmed, alertRaised, previewActive, deteksi: summary });
   } catch (e) {
     console.error("ingest camera", e);
     return res.status(500).json({ success: false, message: "Gagal memproses frame" });

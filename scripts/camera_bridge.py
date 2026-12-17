@@ -282,7 +282,10 @@ def main():
             if body.get("alertRaised"):
                 alerts += 1
             kelas = ", ".join(f"{d['kelas']} {d['confidence']}" for d in body.get("deteksi", [])) or "tidak ada orang terdeteksi"
-            tag = f"JATUH {body['fallFrames']}/{body['required']}" if body.get("fall") else "aman"
+            if body.get("fall"):
+                tag = f"JATUH {body.get('fallFrames', '?')}/{body.get('windowFrames', '?')}" + (" bertahan" if body.get("confirmed") else "")
+            else:
+                tag = "aman"
             print(f"#{sent:<4} {tag:<12} {lat:.2f}s  [{kelas}]{'  >>> ALERT DIKIRIM' if body.get('alertRaised') else ''}", flush=True)
             if lat > period:
                 print(f"  (pengiriman {lat:.1f}s lebih lambat dari {period:.1f}s; turunkan --fps atau --width)", flush=True)
