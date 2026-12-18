@@ -1,0 +1,15 @@
+# HTTPS otomatis (Let's Encrypt). DNS WEB_DOMAIN dan API_DOMAIN harus sudah mengarah ke IP VPS.
+{
+	email {$ACME_EMAIL}
+}
+
+{$WEB_DOMAIN} {
+	reverse_proxy frontend:3000
+}
+
+{$API_DOMAIN} {
+	# flush_interval -1: aliran langsung (livecam MJPEG dan notifikasi SSE) tidak ditahan proxy.
+	reverse_proxy backend:4000 {
+		flush_interval -1
+	}
+}

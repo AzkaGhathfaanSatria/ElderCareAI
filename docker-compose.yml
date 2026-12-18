@@ -1,0 +1,99 @@
+# ElderCareAI - produksi (VPS). Lihat DEPLOY.md.
+# Hanya Caddy (80/443) yang terbuka ke luar. db, ai-service, backend, frontend hanya bisa dijangkau lewat jaringan Docker.
+name: eldercare
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: eldercare
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di .env}
+      POSTGRES_DB: eldercare
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eldercare -d eldercare"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ai-service:
+    build:
+      context: ./backend/ai-service
+      args:
+        INSTALL_POSE: "true"          # WAJIB true: tanpa ini kamera/YOLO tidak jalan (/infer/pose menjawab 503)
+    restart: unless-stopped
+    # 1 worker + 2 thread: model dimuat sekali (hemat RAM). Dockerfile bawaannya 2 worker = RAM 2x lipat.
+    command: ["gunicorn", "-w", "1", "--threads", "2", "--timeout", "120", "-b", "0.0.0.0:5000", "app.main:app"]
+    environment:
+      # Model rangka untuk titik tubuh di web. Di VPS lemah pakai yolov8n-pose.pt (ringan; filenya harus ada di models/).
+      RANGKA_MODEL: ${RANGKA_MODEL:-yolov8s-pose.pt}
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      ai-service:
+        condition: service_started
+    # Migrasi database dijalankan otomatis setiap start (aman diulang).
+    command: ["sh", "-c", "npx prisma migrate deploy --config prisma7.config.ts && npm start"]
+    environment:
+      PORT: "4000"
+      NODE_ENV: production
+      DATABASE_URL: postgresql://eldercare:${DB_PASSWORD}@db:5432/eldercare
+      JWT_SECRET: ${JWT_SECRET:?isi JWT_SECRET di .env}
+      CAMERA_SECRET_KEY: ${CAMERA_SECRET_KEY:?isi CAMERA_SECRET_KEY di .env}
+      AI_SERVICE_URL: http://ai-service:5000
+      CORS_ORIGINS: https://${WEB_DOMAIN:?isi WEB_DOMAIN di .env}
+      FRONTEND_URL: https://${WEB_DOMAIN}
+      TRUST_PROXY: "1"                  # di belakang Caddy; tanpa ini pembatas login menganggap semua orang satu IP
+      # Opsional (kosongkan bila tidak dipakai):
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Ditanam saat BUILD. Ganti nilainya = wajib build ulang frontend.
+        NEXT_PUBLIC_BACKEND_URL: https://${API_DOMAIN:?isi API_DOMAIN di .env}
+    restart: unless-stopped
+    depends_on:
+      - backend
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - frontend
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      WEB_DOMAIN: ${WEB_DOMAIN}
+      API_DOMAIN: ${API_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?isi ACME_EMAIL di .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
