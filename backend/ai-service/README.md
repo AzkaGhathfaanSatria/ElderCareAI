@@ -29,3 +29,11 @@ Lalu di backend `.env`:  `AI_SERVICE_URL=http://localhost:5000`
 - scikit-learn harus 1.8.0 (sama dengan training). `/health` menampilkan `sklearn_cocok`.
 - Model sensor dilatih dari data simulasi (17 subjek); skor F1 = 1.0 BUKAN performa dunia nyata.
 - Di laptop CPU, YOLO sebaiknya 1-2 fps dan frame di-resize.
+
+
+## Model rangka (tampilan overlay)
+
+`/infer/pose` juga menjalankan `models/yolov8s-pose.pt` (YOLOv8-pose COCO, 17 titik) dan mengembalikannya di field `rangka`.
+Hanya untuk menggambar titik tubuh di web: kelas Fall/Non-Fall dan alarm tetap dari `best.pt`.
+- Ganti model: env `RANGKA_MODEL=yolov8n-pose.pt` (lebih ringan) setelah filenya ditaruh di `models/`.
+- Matikan: `RANGKA_MODEL=` (kosong) atau hapus filenya; overlay kembali memakai titik 12 milik `best.pt`.

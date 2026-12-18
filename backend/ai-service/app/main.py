@@ -32,6 +32,9 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 MODEL_DIR = os.environ.get("MODEL_DIR", os.path.join(BASE, "..", "models"))
 SENSOR_PATH = os.path.join(MODEL_DIR, "model_final.pkl")
 POSE_PATH = os.path.join(MODEL_DIR, "best.pt")
+# Model pose COCO (17 titik) khusus untuk RANGKA di tampilan. Kelas Fall/Non-Fall dan alarm tetap dari best.pt.
+# Kosongkan RANGKA_MODEL atau hapus filenya untuk mematikan (overlay kembali memakai titik best.pt).
+RANGKA_PATH = os.path.join(MODEL_DIR, os.environ.get("RANGKA_MODEL", "yolov8s-pose.pt")) if os.environ.get("RANGKA_MODEL", "yolov8s-pose.pt") else None
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024  # frame maks 8 MB
@@ -349,6 +352,50 @@ def _load_pose():
         return _pose_model
 
 
+_rangka_model = None
+_rangka_gagal = False
+
+
+def _load_rangka():
+    """Model rangka COCO; None bila file tidak ada atau gagal dimuat (alarm jatuh tidak terpengaruh)."""
+    global _rangka_model, _rangka_gagal
+    if not RANGKA_PATH or _rangka_gagal or not os.path.exists(RANGKA_PATH):
+        return None
+    with _pose_lock:
+        if _rangka_model is None:
+            try:
+                from ultralytics import YOLO
+                _rangka_model = YOLO(RANGKA_PATH)
+            except Exception as e:
+                _rangka_gagal = True
+                log.warning("Model rangka gagal dimuat, memakai titik best.pt: %s", e)
+                return None
+        return _rangka_model
+
+
+def _infer_rangka(frame):
+    """Daftar orang dengan 17 titik COCO, atau None bila model rangka tidak tersedia / gagal."""
+    model = _load_rangka()
+    if model is None:
+        return None
+    try:
+        r = model.predict(source=frame, imgsz=640, conf=0.25, classes=[0], verbose=False)[0]
+        if r.keypoints is None:
+            return []
+        kpts = r.keypoints.data.cpu().numpy().tolist()
+        return [
+            {
+                "confidence": round(float(sc), 2),
+                "kotak_xyxy": [round(float(v), 1) for v in b],
+                "keypoints": [[round(v, 1) for v in kp] for kp in k],
+            }
+            for b, sc, k in zip(r.boxes.xyxy, r.boxes.conf, kpts)
+        ]
+    except Exception as e:
+        log.warning("Inferensi rangka gagal: %s", e)
+        return None
+
+
 def _adalah_jatuh(nama_kelas):
     n = nama_kelas.strip().lower().replace("_", "-")
     return "fall" in n and not n.startswith(("non", "no-", "not"))
@@ -379,7 +426,8 @@ def infer_pose():
         model = _load_pose()
     except ImportError:
         return jsonify({"error": "ultralytics belum terpasang (pip install -r requirements-pose.txt)"}), 503
-    hasil = model.predict(source=np.array(img), imgsz=640, conf=0.25, verbose=False)[0]
+    frame = np.array(img)
+    hasil = model.predict(source=frame, imgsz=640, conf=0.25, verbose=False)[0]
     kpts = hasil.keypoints.data.cpu().numpy().tolist() if hasil.keypoints is not None else [None] * len(hasil.boxes)
     deteksi = [
         {
@@ -395,6 +443,7 @@ def infer_pose():
         "lebar": int(img.width),   # ukuran frame yang dianalisis (koordinat kotak/keypoint dalam piksel frame ini)
         "tinggi": int(img.height),
         "deteksi": deteksi,
+        "rangka": _infer_rangka(frame),   # None = model rangka tidak aktif; hanya untuk tampilan, bukan alarm
         "versi_model": f"best.pt:{_sha(POSE_PATH)}",
     })
 
@@ -406,6 +455,7 @@ def _warmup_pose():
     try:
         model = _load_pose()
         model.predict(source=np.zeros((480, 640, 3), dtype=np.uint8), imgsz=640, verbose=False)
+        _infer_rangka(np.zeros((480, 640, 3), dtype=np.uint8))
         log.info("Model pose siap (warm-up selesai)")
     except ImportError:
         log.info("ultralytics belum terpasang: /infer/pose dinonaktifkan")
@@ -422,4 +472,5 @@ def health():
         "status": "ok",
         "sensor_model": {"versi": SENSOR_VERSION, "sklearn": sklearn.__version__, "sklearn_training": PAKET.get("versi_sklearn"), "sklearn_cocok": SKLEARN_MATCH},
         "pose_model": {"file_ada": os.path.exists(POSE_PATH), "dimuat": _pose_model is not None},
+        "rangka_model": {"file_ada": bool(RANGKA_PATH and os.path.exists(RANGKA_PATH)), "dimuat": _rangka_model is not None},
     })

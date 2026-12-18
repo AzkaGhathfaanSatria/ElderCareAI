@@ -76,8 +76,17 @@ export interface PoseDetection {
   keypoints: number[][] | null;
 }
 
+/** Orang dengan 17 titik COCO dari model rangka (hanya untuk tampilan; alarm memakai `deteksi`). */
+export interface RangkaPerson {
+  confidence: number;
+  kotak_xyxy: number[];
+  keypoints: number[][];
+}
+
 export interface PoseResult {
   jatuh_terdeteksi: boolean;
+  /** null/tidak ada = model rangka tidak aktif (layanan AI lama atau file model tidak ada). */
+  rangka?: RangkaPerson[] | null;
   /** Ukuran frame yang dianalisis (piksel). Tidak ada pada layanan AI versi lama. */
   lebar?: number;
   tinggi?: number;
