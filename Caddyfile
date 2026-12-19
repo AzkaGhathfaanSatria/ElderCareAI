@@ -8,8 +8,14 @@
 }
 
 {$API_DOMAIN} {
+	# Jalur internal (auth mediamtx) tidak boleh dijangkau dari internet.
+	handle /internal/* {
+		respond 404
+	}
 	# flush_interval -1: aliran langsung (livecam MJPEG dan notifikasi SSE) tidak ditahan proxy.
-	reverse_proxy backend:4000 {
-		flush_interval -1
+	handle {
+		reverse_proxy backend:4000 {
+			flush_interval -1
+		}
 	}
 }

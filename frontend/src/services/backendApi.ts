@@ -736,6 +736,15 @@ export interface CameraStream {
   lastSeen: string | null;
   /** Gambar masuk lewat camera bridge dari luar server (mis. komputer di rumah lansia saat server ada di VPS). */
   bridgeAktif?: boolean;
+  /** Mode push: kamera/CCTV mengirim RTMP ke server. null bila server tidak menyediakannya. */
+  push?: {
+    host: string;
+    rtmpUrl: string | null;
+    username: string;
+    path: string;
+    /** Stream kamera ini sudah diarahkan ke penerima push. */
+    dipakai: boolean;
+  } | null;
   deteksi?: Array<{ kelas: string; confidence: number }>;
 }
 

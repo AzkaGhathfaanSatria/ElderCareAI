@@ -155,6 +155,32 @@ export default function CameraStreamPanel({
     }
   };
 
+  const usePush = async () => {
+    if (!stream?.push) return;
+    setBusy("save");
+    setNotice(null);
+    try {
+      const next = {
+        host: stream.push.host,
+        port: null,
+        username: "",
+        password: "",
+        path: "",
+        fps: form.fps,
+      };
+      refresh(await saveCameraStream(deviceId, next));
+      setForm(next);
+      setNotice({
+        ok: true,
+        text: "Mode push dipilih. Atur CCTV agar mengirim ke alamat di atas, lalu tekan Mulai.",
+      });
+    } catch (e) {
+      setNotice({ ok: false, text: errText(e) });
+    } finally {
+      setBusy("");
+    }
+  };
+
   const st = STATE_LABEL[stream?.state ?? "stopped"];
   const canSave = form.host.trim().length > 0;
 
@@ -212,6 +238,44 @@ export default function CameraStreamPanel({
                 otomatis tampil &quot;Terhubung&quot; dan Livecam-nya bisa dibuka tanpa tombol
                 Mulai.
               </p>
+              {stream?.push && (
+                <div className="space-y-2 rounded-lg border border-accent/40 bg-accent/5 px-3 py-3 text-xs text-muted">
+                  <p className="text-sm font-medium text-ink">
+                    Mode push: kamera mengirim sendiri ke server
+                  </p>
+                  <p>
+                    Untuk CCTV yang punya fitur kirim <strong>RTMP</strong> (publish/push). Tidak
+                    perlu komputer perantara dan tidak perlu IP kamera. Di pengaturan CCTV isi:
+                  </p>
+                  <ul className="list-disc space-y-1 pl-4">
+                    <li>
+                      URL RTMP:{" "}
+                      <code className="break-all">
+                        {stream.push.rtmpUrl ?? "(alamat publik server belum diatur)"}
+                      </code>
+                    </li>
+                    <li>
+                      Username: <code>{stream.push.username}</code>
+                    </li>
+                    <li>
+                      Password: <strong>kunci perangkat</strong> kamera ini (<code>ecc_...</code>,
+                      muncul saat Pasangkan Perangkat atau Putar ulang kunci)
+                    </li>
+                  </ul>
+                  <p>
+                    Catatan: RTMP tidak terenkripsi, jadi kunci perangkat terkirim apa adanya. Putar
+                    ulang kunci bila dicurigai bocor.
+                  </p>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={busy !== "" || stream.push.dipakai}
+                    onClick={usePush}
+                  >
+                    {stream.push.dipakai ? "Mode push sedang dipakai" : "Pakai mode push"}
+                  </Button>
+                </div>
+              )}
               <div className="grid gap-4 sm:grid-cols-2">
                 <TextField
                   id={`host-${deviceId}`}

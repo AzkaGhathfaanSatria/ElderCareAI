@@ -6,7 +6,7 @@ Detail langkah ada di `DEPLOY.md`. Halaman ini ringkasan untuk dicentang.
 - [ ] VPS Linux (Ubuntu 22.04/24.04) minimal 2 vCPU, 4 GB RAM, 30 GB disk (disarankan 8 GB RAM bila kamera >2).
 - [ ] Dua domain/subdomain sudah dibeli: **WEB_DOMAIN** (web) dan **API_DOMAIN** (server API).
 - [ ] DNS record **A** keduanya mengarah ke IP VPS (cek: `nslookup API_DOMAIN`).
-- [ ] Port **80 dan 443** terbuka di panel penyedia VPS dan firewall (`ufw allow 22,80,443/tcp`).
+- [ ] Port **80 dan 443** terbuka di panel penyedia VPS dan firewall (`ufw allow 22,80,443/tcp`; port **1935/tcp** juga bila memakai mode push CCTV (`ufw allow 1935/tcp`).
 
 ## B. Pemasangan
 - [ ] Pasang Docker + Compose plugin; tambah swap bila RAM <= 4 GB.

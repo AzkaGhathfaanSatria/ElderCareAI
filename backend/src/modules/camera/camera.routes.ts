@@ -1,4 +1,5 @@
 import { isBridgeActive } from "./bridge.status";
+import { applyPushOverride, pushInfo } from "./push";
 import { Response, Router } from "express";
 import { currentVerdict } from "./fall.tracker";
 import { z } from "zod";
@@ -11,6 +12,7 @@ import {
   getLatestDetections,
   getLatestPose,
   getLatestFrame,
+  INTERNAL_TOKEN,
   issuePreviewTicket,
   previewBus,
   removePreviewViewer,
@@ -113,6 +115,7 @@ function dto(c: Awaited<ReturnType<typeof findCamera>> & object) {
     logs: st.logs,
     lastSeen: c.lastSeen?.toISOString() ?? null,
     bridgeAktif: isBridgeActive(c, st.state),
+    push: pushInfo(c.id, c.streamHost),
     deteksi: getLatestDetections(c.id),
   };
 }
@@ -197,7 +200,11 @@ router.post("/devices/:id/stream/test", async (req: AuthRequest, res) => {
     if (!host) return res.status(400).json({ success: false, message: "IP / host belum diisi" });
     const user = b.username === undefined ? cam.streamUser : b.username || null;
     const pass = b.password ? b.password : cam.streamPassEnc ? decryptSecret(cam.streamPassEnc) : null;
-    const cfg: StreamConfig = { host, port: b.port === undefined ? cam.streamPort : b.port, user, pass, path: b.path === undefined ? cam.streamPath : b.path, fps: 1 };
+    const cfg: StreamConfig = applyPushOverride(
+      { host, port: b.port === undefined ? cam.streamPort : b.port, user, pass, path: b.path === undefined ? cam.streamPath : b.path, fps: 1 },
+      cam.id,
+      INTERNAL_TOKEN,
+    );
     return res.json(await detectStream(cfg));
   } catch (e) { return fail(res, e, "Gagal menguji koneksi"); }
 });

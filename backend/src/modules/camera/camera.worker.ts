@@ -5,6 +5,7 @@ import net from "net";
 import path from "path";
 import prisma from "../../lib/prisma";
 import { decryptSecret } from "./camera.crypto";
+import { applyPushOverride } from "./push";
 import type { PoseObject } from "./pose.overlay";
 
 /**
@@ -191,14 +192,18 @@ function backendUrl() {
 async function loadConfig(cameraId: number): Promise<StreamConfig | null> {
   const c = await prisma.camera.findUnique({ where: { id: cameraId } });
   if (!c || !c.streamHost) return null;
-  return {
-    host: c.streamHost,
-    port: c.streamPort,
-    user: c.streamUser,
-    pass: c.streamPassEnc ? decryptSecret(c.streamPassEnc) : null,
-    path: c.streamPath,
-    fps: c.streamFps,
-  };
+  return applyPushOverride(
+    {
+      host: c.streamHost,
+      port: c.streamPort,
+      user: c.streamUser,
+      pass: c.streamPassEnc ? decryptSecret(c.streamPassEnc) : null,
+      path: c.streamPath,
+      fps: c.streamFps,
+    },
+    cameraId,
+    INTERNAL_TOKEN,
+  );
 }
 
 function launch(cameraId: number, cfg: StreamConfig, w: Worker) {

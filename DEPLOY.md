@@ -22,7 +22,7 @@ curl -fsSL https://get.docker.com | sh
 sudo usermod -aG docker $USER      # lalu login ulang
 
 # Firewall: hanya SSH, HTTP, HTTPS
-sudo ufw allow OpenSSH && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw allow 443/udp
+sudo ufw allow OpenSSH && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw allow 443/udp && sudo ufw allow 1935/tcp   # 1935 hanya bila memakai mode push CCTV
 sudo ufw enable
 
 # Swap 4 GB (bila RAM <= 4 GB)
@@ -123,3 +123,23 @@ python camera_bridge.py --key ecc_XXXX --source "rtsp://user:pass@IP:554/stream1
 Komputer itu harus menyala terus. Bila bridge mati, deteksi jatuh berhenti dan kamera tampil "Terputus".
 
 Daftar centang ringkas untuk admin: `CHECKLIST-VPS.md`.
+
+## 11. CCTV yang bisa "push" langsung ke VPS (opsional, tanpa komputer perantara)
+
+Beberapa CCTV/IP camera punya menu **RTMP / Live stream push / Publish**. Kamera semacam itu bisa mengirim gambar sendiri ke VPS, jadi komputer bridge di rumah tidak perlu. Kamera tanpa fitur ini tetap memakai camera bridge (bagian 10).
+
+Yang sudah disiapkan di paket ini: service `mediamtx` (compose), `mediamtx.yml`, dan blokir `/internal/*` di Caddy. Syaratnya:
+
+1. Port **1935/tcp** terbuka di firewall dan panel VPS.
+2. DNS `API_DOMAIN` mengarah ke IP VPS (sudah, untuk API).
+3. `docker compose up -d --build` ulang (service `mediamtx` ikut menyala).
+
+Cara pakai per kamera (di web):
+1. **Perangkat → Pasangkan Perangkat**, tipe Kamera, simpan **kunci perangkat** (`ecc_...`). Hilang? Pakai **Putar ulang kunci**.
+2. Buka **Pengaturan stream** kamera itu → kotak "Mode push" → tekan **Pakai mode push**.
+3. Di menu CCTV isi: URL `rtmp://API_DOMAIN:1935/cam-<id>` (persis seperti tampil di kotak itu), username `cam`, password = kunci perangkat. Beberapa kamera hanya punya satu kolom URL: pakai `rtmp://API_DOMAIN:1935/cam-<id>?user=cam&pass=<kunci>`.
+4. Tekan **Mulai** di web. Livecam dan deteksi jatuh jalan seperti biasa.
+
+Catatan keamanan: RTMP biasa **tidak terenkripsi**, jadi kunci perangkat terkirim apa adanya di internet. Risikonya terbatas (kunci hanya bisa mengirim gambar untuk kamera itu, tidak bisa membaca data), tetapi putar ulang kunci bila dicurigai bocor. Port 8554 (RTSP) tidak dibuka ke luar; hanya backend yang bisa membaca stream.
+
+Tidak memakai fitur ini? Hapus service `mediamtx` dan dua baris `MEDIAMTX_HOST`/`PUSH_PUBLIC_HOST` di compose; kotak "Mode push" otomatis hilang.

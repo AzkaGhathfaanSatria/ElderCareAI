@@ -6,6 +6,7 @@ import managementRoutes from "./modules/monitoring/management.routes";
 import streamRoutes from "./modules/monitoring/stream.routes";
 import ingestRoutes from "./modules/ingest/ingest.routes";
 import cameraRoutes from "./modules/camera/camera.routes";
+import pushRoutes from "./modules/camera/push.routes";
 import prisma from "./lib/prisma";
 import { pingAi } from "./integrations/aiClient";
 
@@ -42,6 +43,7 @@ app.get("/health", async (_req, res) => {
 app.use("/auth", authRoutes);
 app.use("/", streamRoutes); // auth sendiri (token via query)
 app.use("/", ingestRoutes); // auth sendiri (X-Device-Key)
+app.use("/", pushRoutes); // /internal/mediamtx-auth (hanya dipanggil mediamtx)
 app.use("/", cameraRoutes); // /devices/:id/stream*
 app.use("/", monitoringRoutes);
 app.use("/", managementRoutes);

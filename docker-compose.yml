@@ -50,6 +50,8 @@ services:
       AI_SERVICE_URL: http://ai-service:5000
       CORS_ORIGINS: https://${WEB_DOMAIN:?isi WEB_DOMAIN di .env}
       FRONTEND_URL: https://${WEB_DOMAIN}
+      MEDIAMTX_HOST: mediamtx           # mode push CCTV (RTMP); hapus bila tidak dipakai
+      PUSH_PUBLIC_HOST: ${API_DOMAIN}
       TRUST_PROXY: "1"                  # di belakang Caddy; tanpa ini pembatas login menganggap semua orang satu IP
       # Opsional (kosongkan bila tidak dipakai):
       SMTP_HOST: ${SMTP_HOST:-}
@@ -63,6 +65,17 @@ services:
       timeout: 10s
       retries: 5
       start_period: 90s
+
+  # Opsional: penerima RTMP bila CCTV bisa "push" ke server. Hapus service ini + 2 env MEDIAMTX_/PUSH_ di backend bila tidak dipakai.
+  mediamtx:
+    image: bluenviron/mediamtx:1.9.3
+    restart: unless-stopped
+    depends_on:
+      - backend
+    volumes:
+      - ./mediamtx.yml:/mediamtx.yml:ro
+    ports:
+      - "1935:1935"                     # RTMP dari CCTV (RTSP 8554 hanya internal)
 
   frontend:
     build:
