@@ -6,6 +6,7 @@ import { type ChangeEvent, useEffect, useState } from "react";
 import {
   type CameraStream,
   type CameraStreamInput,
+  downloadBridgePackage,
   getCameraStream,
   saveCameraStream,
   startCameraStream,
@@ -47,7 +48,7 @@ export default function CameraStreamPanel({
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<CameraStreamInput>(EMPTY);
   const [pasted, setPasted] = useState("");
-  const [busy, setBusy] = useState<"" | "save" | "test" | "toggle">("");
+  const [busy, setBusy] = useState<"" | "save" | "test" | "toggle" | "paket">("");
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   const query = useQuery({
@@ -155,6 +156,36 @@ export default function CameraStreamPanel({
     }
   };
 
+  const unduhPaket = async () => {
+    if (
+      !window.confirm(
+        "Paket baru berisi kunci kamera BARU. Penghubung lama di komputer rumah (bila ada) akan berhenti dan perlu diganti dengan paket ini. Lanjutkan?",
+      )
+    )
+      return;
+    setBusy("paket");
+    setNotice(null);
+    try {
+      const blob = await downloadBridgePackage(deviceId);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `bridge-${deviceId}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      setNotice({
+        ok: true,
+        text: "Paket terunduh. Ekstrak di komputer yang satu jaringan dengan CCTV, lalu klik dua kali Mulai.bat.",
+      });
+    } catch (e) {
+      setNotice({ ok: false, text: errText(e) });
+    } finally {
+      setBusy("");
+    }
+  };
+
   const usePush = async () => {
     if (!stream?.push) return;
     setBusy("save");
@@ -230,14 +261,34 @@ export default function CameraStreamPanel({
             <p className="text-sm text-muted">Memuat...</p>
           ) : (
             <>
-              <p className="rounded-lg bg-ink/[0.04] px-3 py-2 text-xs text-muted">
-                Bagian ini dipakai bila <strong>server satu jaringan dengan kamera</strong> (mis.
-                server di PC di rumah). Bila server ada di internet (VPS), server tidak bisa
-                menjangkau IP kamera rumah: gunakan <strong>camera bridge</strong> di komputer rumah
-                (lihat panduan <code>bridge/BRIDGE.md</code>). Kamera yang mengirim lewat bridge
-                otomatis tampil &quot;Terhubung&quot; dan Livecam-nya bisa dibuka tanpa tombol
-                Mulai.
-              </p>
+              <div className="space-y-2 rounded-lg border border-border bg-ink/[0.03] px-3 py-3 text-xs text-muted">
+                <p className="text-sm font-medium text-ink">
+                  Menyambungkan CCTV biasa (lewat komputer di rumah)
+                </p>
+                <ol className="list-decimal space-y-1 pl-4">
+                  <li>
+                    Isi <strong>IP kamera, username, dan password CCTV</strong> di bawah, lalu tekan{" "}
+                    <strong>Simpan</strong>.
+                  </li>
+                  <li>
+                    Tekan <strong>Unduh paket bridge</strong>, lalu ekstrak di komputer yang satu
+                    jaringan dengan CCTV.
+                  </li>
+                  <li>
+                    Klik dua kali <code>Mulai.bat</code> dan biarkan terbuka. Tidak ada yang perlu
+                    diedit. Kalau IP diganti di sini, penghubung menyesuaikan sendiri.
+                  </li>
+                </ol>
+                <Button variant="secondary" size="sm" disabled={busy !== ""} onClick={unduhPaket}>
+                  {busy === "paket" ? "Menyiapkan..." : "Unduh paket bridge"}
+                </Button>
+                <p>
+                  Tombol <strong>Mulai</strong> dan <strong>Tes koneksi</strong> di bawah hanya
+                  untuk server yang berada di jaringan yang sama dengan kamera. Bila server di
+                  internet (VPS), cukup pakai paket bridge. Setelah penghubung jalan, kamera
+                  otomatis tampil &quot;Terhubung&quot; dan Livecam bisa dibuka.
+                </p>
+              </div>
               {stream?.push && (
                 <div className="space-y-2 rounded-lg border border-accent/40 bg-accent/5 px-3 py-3 text-xs text-muted">
                   <p className="text-sm font-medium text-ink">

@@ -111,18 +111,12 @@ Tidak ada perubahan kode di server. Di aplikasi: layar login > "Alamat server" >
 
 ## 10. Kamera di rumah lansia (camera bridge)
 
-Kamera tidak ditambahkan lewat IP di server, melainkan lewat bridge yang berjalan di rumah dan mengirim gambar ke `https://API_DOMAIN`.
-Langkah lengkap, skrip Windows `jalankan-bridge.bat`, dan pemecahan masalah ada di `bridge/BRIDGE.md`.
-Ringkasnya: daftarkan kamera di web (Perangkat > Pasangkan Perangkat, tipe Kamera) untuk mendapat device key `ecc_...`, lalu di komputer rumah:
+Server di VPS tidak bisa menjangkau IP CCTV rumah. Pengguna cukup: isi IP/username/password CCTV di web (Perangkat > Pengaturan stream), tekan **Unduh paket bridge**, ekstrak di komputer rumah yang satu jaringan dengan CCTV, klik dua kali `Mulai.bat`. Rinciannya di `bridge/BRIDGE.md`.
 
-```bash
-pip install opencv-python requests
-python camera_bridge.py --key ecc_XXXX --source "rtsp://user:pass@IP:554/stream1" --url https://API_DOMAIN
-```
-
-Komputer itu harus menyala terus. Bila bridge mati, deteksi jatuh berhenti dan kamera tampil "Terputus".
-
-Daftar centang ringkas untuk admin: `CHECKLIST-VPS.md`.
+Yang perlu diperhatikan admin:
+- `PUBLIC_API_URL` di compose harus alamat API publik (sudah diisi dari `API_DOMAIN`); alamat ini ditulis ke paket yang diunduh.
+- Endpoint `GET /ingest/camera/config` (header `X-Device-Key`) mengembalikan IP/username/password CCTV kepada pemegang kunci kamera itu; pastikan akses HTTPS (Caddy sudah).
+- Komputer rumah harus menyala dan online agar kamera terpantau.
 
 ## 11. CCTV yang bisa "push" langsung ke VPS (opsional, tanpa komputer perantara)
 

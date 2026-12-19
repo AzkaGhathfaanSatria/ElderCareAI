@@ -1,0 +1,25 @@
+ElderCare AI - Paket Penghubung Kamera
+======================================
+
+Gunanya: menyambungkan CCTV di rumah ini ke ElderCare AI di internet.
+Tempel folder ini di KOMPUTER YANG SATU WIFI/JARINGAN DENGAN CCTV, dan biarkan komputer menyala.
+
+Cara pakai
+1. Ekstrak (Extract All) folder zip ini. Jangan dijalankan dari dalam zip.
+2. Klik dua kali  Mulai.bat
+   - Pertama kali: otomatis memasang Python dan komponen (butuh internet, beberapa menit).
+3. Selesai. Jendela hitam akan menampilkan "Mengirim ke ..." lalu angka-angka. Biarkan terbuka.
+
+Mengatur kamera (IP, username, password CCTV)
+- Semuanya diisi di WEB: Perangkat > kamera ini > Pengaturan stream > Simpan.
+- Tidak perlu mengubah file apa pun di folder ini. Kalau IP diganti di web,
+  penghubung ikut menyesuaikan sendiri dalam sekitar 30 detik.
+
+Jangan dibagikan
+- File bridge.ini berisi kunci kamera. Jangan kirim folder ini ke orang lain.
+  Bila bocor: unduh paket baru di web (kunci lama otomatis mati).
+
+Masalah umum
+- "Isi IP kamera di web dulu": isi Pengaturan stream di web, lalu tunggu beberapa detik.
+- "Kamera tidak terjangkau": komputer ini tidak satu jaringan dengan CCTV, atau IP salah.
+- "Kunci ditolak": unduh paket baru dari web.

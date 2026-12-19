@@ -21,11 +21,17 @@ Mode yang dikelola server (dipakai halaman Perangkat, tidak perlu dijalankan man
   CAMERA_ID + INTERNAL_TOKEN = pengganti --key
   --probe : coba buka stream & ambil satu gambar, cetak PROBE_OK / PROBE_FAIL, lalu keluar (kode 0 / 1)
 Kode keluar 3 = server menolak kredensial (tidak perlu dicoba ulang).
+
+Mode paket (dari tombol "Unduh paket bridge" di web): python camera_bridge.py --config bridge.ini
+  bridge.ini hanya berisi server + key. IP/username/password CCTV diambil dari server (diisi di web),
+  port/path dicari otomatis. Kode keluar 4 = pengaturan di web berubah (jalankan ulang).
 """
 import argparse
+import configparser
 import json
 import os
 import re
+import socket
 import sys
 import threading
 import time
@@ -48,7 +54,16 @@ def parse_args():
     p.add_argument("--count", type=int, default=0)
     p.add_argument("--preview", action="store_true")
     p.add_argument("--probe", action="store_true", help="hanya uji buka stream lalu keluar")
+    p.add_argument("--config", help="berkas bridge.ini (server + key); sumber kamera diambil dari server")
     a = p.parse_args()
+    a.from_server = False
+    if a.config:
+        cp = configparser.ConfigParser()
+        if not cp.read(a.config, encoding="utf-8-sig") or not cp.has_option("bridge", "key"):
+            p.error(f"{a.config} tidak ditemukan atau isinya tidak lengkap (butuh server dan key)")
+        a.url = cp.get("bridge", "server", fallback=a.url).strip()
+        a.key = cp.get("bridge", "key").strip()
+        a.from_server = True
     a.internal = bool(os.environ.get("INTERNAL_TOKEN") and os.environ.get("CAMERA_ID"))
     if not a.key and not a.internal and not a.probe:
         p.error("--key wajib (didapat saat mendaftarkan kamera)")
@@ -188,8 +203,137 @@ def probe(source):
     sys.exit(1)
 
 
+COMMON_PATHS = [
+    "/Streaming/Channels/101", "/cam/realmonitor?channel=1&subtype=0", "/stream1", "/h264Preview_01_main",
+    "/stream", "/live/ch00_0", "/11", "/1", "/Streaming/Channels/1", "/Streaming/Channels/102", "/live",
+    "/onvif1", "/axis-media/media.amp", "/videoMain", "/ch0_0.h264", "",
+]
+
+
+def build_rtsp(c, port, path):
+    from urllib.parse import quote
+    auth = ""
+    if c.get("user"):
+        auth = quote(c["user"], safe="") + (":" + quote(c["pass"], safe="") if c.get("pass") else "") + "@"
+    p = (path if path.startswith("/") else "/" + path) if path else ""
+    return f"rtsp://{auth}{c['host']}:{port}{p}"
+
+
+def tcp_open(host, port, timeout=2.0):
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def resolve_source(c):
+    """Ubah pengaturan dari server menjadi URL RTSP yang benar. Port/path kosong dicari otomatis
+    (hasilnya diingat di bridge-cache.json agar mulai berikutnya cepat)."""
+    host = c["host"]
+    if "://" in host:  # sudah URL lengkap (mis. http://.../video)
+        return host
+    cache_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bridge-cache.json")
+    cache = {}
+    try:
+        with open(cache_file, encoding="utf-8") as f:
+            cache = json.load(f)
+    except (OSError, ValueError):
+        pass
+    ports = [c["port"]] if c.get("port") else [554, 8554]
+    if c.get("port") and c.get("path") is not None:
+        return build_rtsp(c, c["port"], c["path"])
+    hit = cache.get(host)
+    if hit and (not c.get("port") or hit.get("port") == c["port"]):
+        return build_rtsp(c, hit["port"], c.get("path") or hit.get("path", ""))
+    while True:
+        open_ports = [p for p in ports if tcp_open(host, p)]
+        if not open_ports:
+            print(f"! Kamera tidak terjangkau di {host} (port {'/'.join(map(str, ports))} tertutup). "
+                  "Periksa IP di web dan pastikan komputer ini satu jaringan dengan kamera. Mencoba lagi...", flush=True)
+            time.sleep(15)
+            continue
+        paths = [c["path"]] if c.get("path") else COMMON_PATHS
+        print(f"Mencari alamat stream kamera otomatis di {host} (bisa sampai 1-2 menit)...", flush=True)
+        for port in open_ports:
+            for path in paths:
+                url = build_rtsp(c, port, path)
+                cap = open_capture_timed(url, 8000)
+                ok = False
+                if cap.isOpened():
+                    end = time.time() + 6
+                    while time.time() < end:
+                        r, fr = cap.read()
+                        if r and fr is not None:
+                            ok = True
+                            break
+                        time.sleep(0.3)
+                cap.release()
+                if ok:
+                    try:
+                        cache[host] = {"port": port, "path": path}
+                        with open(cache_file, "w", encoding="utf-8") as f:
+                            json.dump(cache, f)
+                    except OSError:
+                        pass
+                    print(f"Stream ditemukan (port {port}{', ' + path if path else ''}).", flush=True)
+                    return url
+        print("! Kamera terjangkau tetapi stream tidak bisa dibuka. Periksa username/password CCTV di web "
+              "(atau isi Port dan Path di Pengaturan lanjutan). Mencoba lagi...", flush=True)
+        time.sleep(20)
+
+
+def fetch_config(a, once=False):
+    """Ambil pengaturan kamera dari server. Menunggu sampai IP kamera diisi di web."""
+    url = a.url.rstrip("/") + "/ingest/camera/config"
+    shown = False
+    while True:
+        try:
+            r = requests.get(url, headers={"X-Device-Key": a.key}, timeout=15)
+        except requests.RequestException as e:
+            if once:
+                return None
+            print(f"! Server belum terjangkau ({type(e).__name__}); mencoba lagi...", flush=True)
+            time.sleep(10)
+            continue
+        if r.status_code == 401:
+            print("Kunci kamera ditolak (401). Unduh paket baru dari halaman Perangkat di web.", flush=True)
+            if once:
+                os._exit(3)
+            sys.exit(3)
+        if r.status_code == 200:
+            return r.json()
+        if once:
+            return None
+        if not shown or r.status_code != 409:
+            try:
+                msg = r.json().get("message", "")
+            except ValueError:
+                msg = f"server membalas {r.status_code}"
+            print(f"... {msg}", flush=True)
+            shown = True
+        time.sleep(15)
+
+
+def watch_config(a, current):
+    """Bila pengaturan kamera di web berubah, keluar (kode 4) supaya Mulai.bat menjalankan ulang dengan pengaturan baru."""
+    sig = lambda c: (c["host"], c.get("port"), c.get("user"), c.get("pass"), c.get("path"), c.get("fps"))
+    base = sig(current)
+    while True:
+        time.sleep(30)
+        c = fetch_config(a, once=True)
+        if c is not None and sig(c) != base:
+            print("Pengaturan kamera di web berubah; memuat ulang...", flush=True)
+            os._exit(4)
+
+
 def main():
     a = parse_args()
+    if a.from_server:
+        cfg = fetch_config(a)
+        a.source = resolve_source(cfg)
+        a.fps = float(cfg.get("fps") or 1.0)
+        threading.Thread(target=watch_config, args=(a, cfg), daemon=True).start()
     if a.probe:
         probe(a.source)
     endpoint = a.url.rstrip("/") + "/ingest/camera"

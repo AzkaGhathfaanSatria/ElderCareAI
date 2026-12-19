@@ -50,6 +50,7 @@ services:
       AI_SERVICE_URL: http://ai-service:5000
       CORS_ORIGINS: https://${WEB_DOMAIN:?isi WEB_DOMAIN di .env}
       FRONTEND_URL: https://${WEB_DOMAIN}
+      PUBLIC_API_URL: https://${API_DOMAIN}   # dipakai paket bridge yang diunduh dari web
       MEDIAMTX_HOST: mediamtx           # mode push CCTV (RTMP); hapus bila tidak dipakai
       PUSH_PUBLIC_HOST: ${API_DOMAIN}
       TRUST_PROXY: "1"                  # di belakang Caddy; tanpa ini pembatas login menganggap semua orang satu IP

@@ -1,3 +1,5 @@
+import { buildBridgePackage, newCameraKey, publicServerUrl, safeFileName } from "./bridge.package";
+import { hashDeviceKey } from "../ingest/ingest.routes";
 import { isBridgeActive } from "./bridge.status";
 import { applyPushOverride, pushInfo } from "./push";
 import { Response, Router } from "express";
@@ -207,6 +209,22 @@ router.post("/devices/:id/stream/test", async (req: AuthRequest, res) => {
     );
     return res.json(await detectStream(cfg));
   } catch (e) { return fail(res, e, "Gagal menguji koneksi"); }
+});
+
+/** Paket bridge siap pakai (berisi alamat server + kunci BARU; kunci lama otomatis tidak berlaku). */
+router.post("/devices/:id/bridge-package", async (req: AuthRequest, res) => {
+  try {
+    if (forbidMedis(req, res)) return;
+    const cam = await findCamera(req, String(req.params.id));
+    if (!cam) return res.status(404).json({ success: false, message: "Kamera tidak ditemukan" });
+    const key = newCameraKey();
+    await prisma.camera.update({ where: { id: cam.id }, data: { deviceKeyHash: hashDeviceKey(key) } });
+    const zip = buildBridgePackage(publicServerUrl(process.env, req), key);
+    res.setHeader("Content-Type", "application/zip");
+    res.setHeader("Content-Disposition", `attachment; filename="bridge-${safeFileName(cam.namaKamera)}.zip"`);
+    res.setHeader("Cache-Control", "no-store");
+    return res.send(zip);
+  } catch (e) { return fail(res, e, "Gagal membuat paket bridge"); }
 });
 
 router.post("/devices/:id/stream/start", async (req: AuthRequest, res) => {

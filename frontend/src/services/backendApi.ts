@@ -768,6 +768,29 @@ export interface CameraFrame {
 const streamPath = (deviceId: string, action = "") =>
   `/devices/${encodeURIComponent(deviceId)}/stream${action}`;
 
+/** Unduh paket bridge siap pakai (zip). Membuat kunci kamera BARU; kunci lama berhenti berlaku. */
+export async function downloadBridgePackage(deviceId: string, retry = true): Promise<Blob> {
+  const headers = new Headers();
+  const token = getStoredToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const response = await fetch(
+    `${API_BASE_URL}${streamPath(deviceId).replace(/\/stream$/, "")}/bridge-package`,
+    {
+      method: "POST",
+      headers,
+      credentials: "include",
+    },
+  );
+  if (response.status === 401 && retry && (await refreshSession())) {
+    return downloadBridgePackage(deviceId, false);
+  }
+  if (!response.ok) {
+    const body = await readBody(response);
+    throw new Error(errorMessage(body, `Gagal membuat paket bridge (${response.status}).`));
+  }
+  return response.blob();
+}
+
 export const getCameraStream = (deviceId: string) =>
   backendFetch<CameraStream>(streamPath(deviceId));
 export const getCameraStreamTicket = (deviceId: string) =>

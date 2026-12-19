@@ -1,64 +1,20 @@
-# Menghubungkan kamera di rumah lansia ke VPS (camera bridge)
+# Menyambungkan CCTV biasa ke server di internet (camera bridge)
 
-Server di VPS tidak bisa membuka alamat kamera di jaringan rumah (`192.168.x.x`). Karena itu
-di rumah lansia dijalankan **bridge**: program kecil yang membaca kamera dan mengirim gambarnya
-ke VPS lewat internet (HTTPS). Analisis AI dan peringatan jatuh tetap diproses di VPS.
+CCTV di rumah tidak bisa dijangkau langsung dari VPS. Jadi satu komputer **di jaringan yang sama dengan CCTV** menjalankan program kecil (bridge) yang mengirim gambar ke server. Cara termudah: pakai paket dari web.
 
-Tombol **Pengaturan stream > Mulai** di halaman Perangkat **tidak dipakai** untuk VPS.
+## Cara cepat (disarankan, tanpa edit file)
+1. Login ke web → **Perangkat** → (kalau belum ada) **Pasangkan Perangkat**, tipe Kamera.
+2. Buka **Pengaturan stream** pada kamera itu. Isi **IP kamera, username, password CCTV**, tekan **Simpan**.
+3. Tekan **Unduh paket bridge** (membuat kunci baru; kunci lama otomatis mati).
+4. Di komputer rumah: ekstrak zip → klik dua kali **Mulai.bat**. Pertama kali ia memasang Python dan komponen sendiri (butuh internet).
+5. Biarkan jendela terbuka. Di web, kamera menjadi "Terhubung (bridge)" dan Livecam bisa dibuka.
 
-## Yang dibutuhkan di rumah
+IP/username/password CCTV tidak disimpan di komputer rumah; bridge mengambilnya dari server dan menyesuaikan diri bila diubah di web (± 30 detik). Port dan path stream dicari otomatis.
 
-- Satu komputer yang **menyala terus** (PC/laptop/mini PC, Windows atau Linux) dan satu jaringan dengan kamera.
-- Python 3.9+ ([python.org](https://www.python.org/downloads/); centang "Add Python to PATH").
-- Internet dengan upload yang stabil. Perkiraan: analisis 1 fps sekitar 50-100 KB/detik; saat Livecam
-  dibuka di web, video ~15 fps dikirim tambahan (bisa 5-10 Mbps).
-- Alamat RTSP kamera. Cara menguji sebelum dipasang: buka alamat itu di VLC (Media > Open Network Stream).
+Server memakai alamat dari env `PUBLIC_API_URL` (compose sudah mengisinya dari `API_DOMAIN`) untuk ditulis ke paket.
 
-## Langkah
+## Cara manual (untuk teknisi)
+Folder ini berisi `jalankan-bridge.bat` yang mengisi `SERVER`, `KEY`, `SOURCE` secara manual, dan `camera_bridge.py --key ... --source ... --url ...`. Kode keluar 3 = kunci ditolak.
 
-1. **Daftarkan kamera di web** (login Keluarga): Perangkat > Pasangkan Perangkat > Tipe **Kamera**,
-   pilih lansia > **Simpan & Pair**. Salin **device key** yang muncul (`ecc_...`). Key hanya
-   ditampilkan di sana; kalau hilang, klik **Buat key baru**.
-2. **Siapkan komputer rumah:** salin folder `bridge/` ini dan file `backend/scripts/camera_bridge.py`
-   ke komputer itu (satu folder). Lalu di terminal/CMD pada folder itu:
-   ```
-   pip install -r requirements.txt
-   ```
-3. **Uji dulu** (tanpa menunggu lama; harus muncul baris `#1 ... [kelas]` dan di akhir "Selesai: N frame terkirim ... 0 error"):
-   ```
-   python camera_bridge.py --key ecc_XXXX --source "rtsp://user:pass@192.168.1.10:554/stream1" --url https://API_DOMAIN --count 10
-   ```
-4. **Jalankan terus-menerus (Windows):** buka `jalankan-bridge.bat` dengan Notepad, isi
-   `SERVER` (alamat API), `KEY`, dan `SOURCE`, simpan, lalu klik dua kali. Bila internet putus atau kamera
-   terputus, skrip mencoba lagi sendiri tiap 10 detik. Agar otomatis jalan saat komputer menyala,
-   taruh pintasan `jalankan-bridge.bat` di folder Startup (tekan `Win+R`, ketik `shell:startup`).
-   Matikan fitur tidur/hibernasi komputer.
-5. **Cek di web:** halaman Perangkat menunjukkan kamera **Terhubung**; halaman Livecam menampilkan
-   lencana **Terhubung (bridge)** dan video dengan kotak/kerangka AI. Tombol "Mulai stream" tidak perlu ditekan.
-   (Fitur ini butuh versi web terbaru: `backend-bridge-vps` + `frontend-bridge-vps`.)
-
-## Opsi lain untuk `--source`
-
-| Sumber | Contoh |
-|---|---|
-| Webcam laptop | `--source 0` |
-| Kamera IP (RTSP) | `--source "rtsp://user:pass@192.168.1.10:554/stream1"` |
-| HP (aplikasi IP Webcam) | `--source http://192.168.1.20:8080/video` |
-| Rekaman (uji/demo) | `--source rekaman.mp4`. File diputar pada kecepatan aslinya, video-nya tampil di Livecam, lalu bridge berhenti saat file habis. Dengan `--count 20` bridge berhenti otomatis setelah 20 frame analisis, tetapi **video Livecam tidak dikirim** (mode uji cepat). |
-
-Opsi lain: `--fps` (default 1, maksimal 2 disarankan), `--width` (default 640).
-
-## Bila bermasalah
-
-| Gejala | Penyebab / solusi |
-|---|---|
-| `401` / "key ditolak" | Key salah atau sudah diganti. Buat key baru di web. |
-| "Belum ada gambar dari kamera" | Alamat RTSP/user/password salah, atau komputer tidak satu jaringan dengan kamera. Uji di VLC. |
-| Tidak bisa terhubung ke server | Salah `--url` (harus `https://API_DOMAIN`, tanpa port), internet putus, atau DNS belum aktif. |
-| Kamera "Terputus" di web | Bridge mati atau komputer tidur. Jalankan ulang. |
-| Livecam patah-patah | Upload internet rumah kurang. Turunkan `--width` (mis. 480). |
-
-## Keamanan
-
-- Device key = kunci masuk kamera ke sistem. Jangan dibagikan, jangan diunggah ke GitHub.
-- Gambar dari rumah dikirim lewat HTTPS. Pastikan alamat server selalu diawali `https://`.
+## CCTV yang bisa push RTMP
+Tanpa komputer perantara: lihat `DEPLOY.md` bagian 11.
