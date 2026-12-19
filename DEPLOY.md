@@ -78,7 +78,7 @@ docker compose exec backend npm run create-admin -- email@contoh.com "PasswordMi
 - **Kamera / YOLO tidak jalan (503).** `ai-service` harus dibangun dengan `INSTALL_POSE=true` (sudah diatur di compose ini). Jangan membangun dari Dockerfile-nya sendiri tanpa argumen itu.
 - **RAM habis.** `ai-service` sengaja 1 worker. Jangan menaikkan jumlah worker atau menjalankan 2 salinan backend: beberapa status (frame kamera terakhir, penghitung jatuh) disimpan di memori satu proses.
 - **Sertifikat HTTPS gagal.** DNS kedua domain belum mengarah ke VPS, atau port 80/443 terblokir. Lihat `docker compose logs caddy`.
-- **Kamera di rumah tidak terjangkau.** Backend di VPS tidak bisa membuka alamat RTSP lokal (`192.168.x.x`). Di rumah, jalankan `backend/scripts/camera_bridge.py` pada komputer kecil: `python camera_bridge.py --key ecc_XXXX --source "rtsp://..." --fps 2 --url https://API_DOMAIN` (key didapat dari halaman Perangkat di web).
+- **Kamera di rumah tidak terjangkau.** Backend di VPS tidak bisa membuka alamat RTSP lokal (`192.168.x.x`), dan tombol "Pengaturan stream > Mulai" tidak dipakai di VPS. Jalankan **camera bridge** di komputer rumah: lihat `bridge/BRIDGE.md` (bagian 10).
 
 ## 8. Operasional
 
@@ -108,3 +108,18 @@ Semua layanan memakai `restart: unless-stopped`, jadi hidup lagi sendiri setelah
 ## 9. Aplikasi mobile
 
 Tidak ada perubahan kode di server. Di aplikasi: layar login > "Alamat server" > isi `https://API_DOMAIN`, lalu pairing ulang jam dari halaman Perangkat (kolom server QR diisi `https://API_DOMAIN`).
+
+## 10. Kamera di rumah lansia (camera bridge)
+
+Kamera tidak ditambahkan lewat IP di server, melainkan lewat bridge yang berjalan di rumah dan mengirim gambar ke `https://API_DOMAIN`.
+Langkah lengkap, skrip Windows `jalankan-bridge.bat`, dan pemecahan masalah ada di `bridge/BRIDGE.md`.
+Ringkasnya: daftarkan kamera di web (Perangkat > Pasangkan Perangkat, tipe Kamera) untuk mendapat device key `ecc_...`, lalu di komputer rumah:
+
+```bash
+pip install opencv-python requests
+python camera_bridge.py --key ecc_XXXX --source "rtsp://user:pass@IP:554/stream1" --url https://API_DOMAIN
+```
+
+Komputer itu harus menyala terus. Bila bridge mati, deteksi jatuh berhenti dan kamera tampil "Terputus".
+
+Daftar centang ringkas untuk admin: `CHECKLIST-VPS.md`.
