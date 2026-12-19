@@ -21,7 +21,7 @@ Detail langkah ada di `DEPLOY.md`. Halaman ini ringkasan untuk dicentang.
 - [ ] `https://API_DOMAIN/health` -> `"database":"ok","ai":"ok"`.
 - [ ] `https://WEB_DOMAIN` terbuka (gembok HTTPS valid) dan admin bisa login.
 - [ ] Daftar akun Keluarga, tambah satu lansia, daftarkan kamera + wearable (halaman Perangkat).
-- [ ] Uji kamera dari rumah/laptop dengan video: lihat `bridge/BRIDGE.md` (langkah 3 dengan `--source rekaman.mp4`), lalu buka Livecam: harus tampil video + kotak AI.
+- [ ] Uji kamera dari rumah/laptop dengan video: lihat `bridge/BRIDGE.md`: jalankan `camera_bridge.py --source rekaman.mp4 --url https://API_DOMAIN --key ecc_...` (tanpa `--count`), lalu buka Livecam: harus tampil lencana "Terhubung (bridge)", video, dan kotak AI.
 - [ ] Aplikasi mobile: alamat server `https://API_DOMAIN`, pairing ulang jam.
 
 ## D. Setelah live

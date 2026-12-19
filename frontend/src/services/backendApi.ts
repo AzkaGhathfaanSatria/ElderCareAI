@@ -734,6 +734,8 @@ export interface CameraStream {
   state: "stopped" | "starting" | "running" | "error";
   logs: string[];
   lastSeen: string | null;
+  /** Gambar masuk lewat camera bridge dari luar server (mis. komputer di rumah lansia saat server ada di VPS). */
+  bridgeAktif?: boolean;
   deteksi?: Array<{ kelas: string; confidence: number }>;
 }
 

@@ -33,8 +33,9 @@ Tombol **Pengaturan stream > Mulai** di halaman Perangkat **tidak dipakai** untu
    terputus, skrip mencoba lagi sendiri tiap 10 detik. Agar otomatis jalan saat komputer menyala,
    taruh pintasan `jalankan-bridge.bat` di folder Startup (tekan `Win+R`, ketik `shell:startup`).
    Matikan fitur tidur/hibernasi komputer.
-5. **Cek di web:** halaman Perangkat menunjukkan kamera **Terhubung**; halaman Livecam menampilkan video
-   dengan kotak/kerangka AI.
+5. **Cek di web:** halaman Perangkat menunjukkan kamera **Terhubung**; halaman Livecam menampilkan
+   lencana **Terhubung (bridge)** dan video dengan kotak/kerangka AI. Tombol "Mulai stream" tidak perlu ditekan.
+   (Fitur ini butuh versi web terbaru: `backend-bridge-vps` + `frontend-bridge-vps`.)
 
 ## Opsi lain untuk `--source`
 
@@ -43,7 +44,7 @@ Tombol **Pengaturan stream > Mulai** di halaman Perangkat **tidak dipakai** untu
 | Webcam laptop | `--source 0` |
 | Kamera IP (RTSP) | `--source "rtsp://user:pass@192.168.1.10:554/stream1"` |
 | HP (aplikasi IP Webcam) | `--source http://192.168.1.20:8080/video` |
-| Rekaman (uji/demo) | `--source rekaman.mp4` (tambahkan `--count 20` untuk berhenti otomatis) |
+| Rekaman (uji/demo) | `--source rekaman.mp4`. File diputar pada kecepatan aslinya, video-nya tampil di Livecam, lalu bridge berhenti saat file habis. Dengan `--count 20` bridge berhenti otomatis setelah 20 frame analisis, tetapi **video Livecam tidak dikirim** (mode uji cepat). |
 
 Opsi lain: `--fps` (default 1, maksimal 2 disarankan), `--width` (default 640).
 

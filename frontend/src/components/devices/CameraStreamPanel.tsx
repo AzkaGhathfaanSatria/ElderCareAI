@@ -204,6 +204,14 @@ export default function CameraStreamPanel({
             <p className="text-sm text-muted">Memuat...</p>
           ) : (
             <>
+              <p className="rounded-lg bg-ink/[0.04] px-3 py-2 text-xs text-muted">
+                Bagian ini dipakai bila <strong>server satu jaringan dengan kamera</strong> (mis.
+                server di PC di rumah). Bila server ada di internet (VPS), server tidak bisa
+                menjangkau IP kamera rumah: gunakan <strong>camera bridge</strong> di komputer rumah
+                (lihat panduan <code>bridge/BRIDGE.md</code>). Kamera yang mengirim lewat bridge
+                otomatis tampil &quot;Terhubung&quot; dan Livecam-nya bisa dibuka tanpa tombol
+                Mulai.
+              </p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <TextField
                   id={`host-${deviceId}`}

@@ -118,6 +118,36 @@ class LatestFrame:
         return f
 
 
+class FilePreview:
+    """Sumber file: putar file pada kecepatan aslinya hanya untuk jalur video Livecam (demo/uji).
+    Analisis AI tetap membaca file sendiri; keduanya berjalan seiring waktu nyata."""
+
+    def __init__(self, path):
+        self.path, self.lock, self.preview_frame, self.stop = path, threading.Lock(), None, False
+        threading.Thread(target=self._run, daemon=True).start()
+
+    def _run(self):
+        cap = cv2.VideoCapture(self.path)
+        fps = cap.get(cv2.CAP_PROP_FPS) or 25
+        t0, n = time.time(), 0
+        while not self.stop:
+            ok, frame = cap.read()
+            if not ok:
+                break
+            with self.lock:
+                self.preview_frame = frame
+            n += 1
+            delay = t0 + n / fps - time.time()
+            if delay > 0:
+                time.sleep(delay)
+        cap.release()
+
+    def get_preview(self):
+        with self.lock:
+            f, self.preview_frame = self.preview_frame, None
+        return f
+
+
 def encode(frame, width, quality):
     h, w = frame.shape[:2]
     if width and w > width:
@@ -179,6 +209,8 @@ def main():
     video_fps = (cap.get(cv2.CAP_PROP_FPS) or 25) if is_file else 0
     step = max(1, round(video_fps / a.fps)) if is_file else 1
 
+    file_prev = FilePreview(a.source) if is_file and a.count == 0 else None
+    prev_src = live if live is not None else file_prev
     preview_stop = threading.Event()
     preview_state = {"active": False}
 
@@ -187,7 +219,7 @@ def main():
         sess = requests.Session()
         preview_period = 1.0 / 15.0  # jalur livecam murni ~15 FPS (terpisah dari inferensi AI)
         last_poll = 0.0
-        while not preview_stop.is_set() and live is not None:
+        while not preview_stop.is_set() and prev_src is not None:
             now = time.time()
             if not preview_state["active"]:
                 if now - last_poll >= 0.8:
@@ -202,7 +234,7 @@ def main():
                 continue
 
             started_p = time.time()
-            pf = live.get_preview()
+            pf = prev_src.get_preview()
             if pf is not None:
                 pjpg = encode(pf, min(a.width or 640, 640), min(a.quality, 70))
                 if pjpg is not None:
@@ -215,7 +247,7 @@ def main():
                         continue
             time.sleep(max(0.005, preview_period - (time.time() - started_p)))
 
-    if live is not None and a.count == 0:
+    if prev_src is not None and a.count == 0:
         threading.Thread(target=preview_loop, daemon=True).start()
 
     sent = falls = alerts = errors = 0

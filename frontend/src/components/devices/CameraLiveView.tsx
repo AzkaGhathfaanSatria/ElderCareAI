@@ -26,6 +26,8 @@ const STATE_LABEL: Record<
   stopped: { text: "Berhenti", variant: "neutral" },
 };
 
+const BRIDGE_LABEL = { text: "Terhubung (bridge)", variant: "success" } as const;
+
 const MAX_RECONNECT = 5;
 
 interface CameraLiveViewProps {
@@ -67,8 +69,11 @@ export default function CameraLiveView({ deviceId, canManage }: CameraLiveViewPr
     refetchInterval: tabVisible ? 3000 : false,
   });
   const stream = streamQuery.data;
+  // Bridge = komputer di rumah mengirim gambar langsung ke server (tanpa worker/stream internal).
+  const viaBridge = Boolean(stream?.bridgeAktif);
   const isActive = Boolean(
-    stream && (stream.enabled || stream.state === "running" || stream.state === "starting"),
+    stream &&
+      (stream.enabled || stream.state === "running" || stream.state === "starting" || viaBridge),
   );
 
   // Hasil YOLO terbaru untuk overlay: dipoll cepat, tetapi hanya saat video tampil dan overlay menyala.
@@ -175,7 +180,7 @@ export default function CameraLiveView({ deviceId, canManage }: CameraLiveViewPr
     );
   }
 
-  const st = STATE_LABEL[stream.state];
+  const st = viaBridge ? BRIDGE_LABEL : STATE_LABEL[stream.state];
   const detections = stream.deteksi ?? [];
 
   return (
@@ -193,7 +198,7 @@ export default function CameraLiveView({ deviceId, canManage }: CameraLiveViewPr
                 </Badge>
               );
             })
-          ) : stream.state === "running" ? (
+          ) : stream.state === "running" || viaBridge ? (
             <Badge variant="neutral">Tidak ada orang terdeteksi</Badge>
           ) : null}
         </div>
@@ -218,7 +223,13 @@ export default function CameraLiveView({ deviceId, canManage }: CameraLiveViewPr
           />
         ) : null}
 
-        {ready && showPose && <PoseOverlay objek={poseObjek} jatuhKonfirmasi={pose?.jatuhKonfirmasi ?? false} imgRef={imgRef} />}
+        {ready && showPose && (
+          <PoseOverlay
+            objek={poseObjek}
+            jatuhKonfirmasi={pose?.jatuhKonfirmasi ?? false}
+            imgRef={imgRef}
+          />
+        )}
 
         {!ready && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-4 text-center text-sm text-white/80">
@@ -227,8 +238,15 @@ export default function CameraLiveView({ deviceId, canManage }: CameraLiveViewPr
                 <p>
                   {stream.configured
                     ? "Stream kamera belum dinyalakan."
-                    : "Kamera ini belum dikonfigurasi."}
+                    : "Kamera ini belum mengirim gambar."}
                 </p>
+                {canManage && (
+                  <p className="max-w-md text-xs text-white/60">
+                    Server di internet tidak bisa membuka kamera di jaringan rumah. Jalankan camera
+                    bridge di komputer rumah lansia (lihat panduan bridge), atau isi alamat kamera
+                    di halaman Perangkat bila server satu jaringan dengan kamera.
+                  </p>
+                )}
                 {canManage && stream.configured && (
                   <Button variant="accent" size="sm" disabled={busy} onClick={toggle}>
                     {busy ? "Memulai..." : "Mulai stream"}
@@ -276,9 +294,10 @@ export default function CameraLiveView({ deviceId, canManage }: CameraLiveViewPr
           </label>
           {showPose && (
             <p className="text-xs text-muted">
-              Kotak = orang terdeteksi beserta kelas dan tingkat keyakinan (hijau = normal, kuning "Fall?" = dugaan sesaat, merah = jatuh bertahan dan memicu alarm).
-              Titik dan garis kuning = kerangka tubuh (kepala, bahu, siku, pinggul, lutut) yang dipakai AI
-              untuk menilai postur.
+              Kotak = orang terdeteksi beserta kelas dan tingkat keyakinan (hijau = normal, kuning
+              "Fall?" = dugaan sesaat, merah = jatuh bertahan dan memicu alarm). Titik dan garis
+              kuning = kerangka tubuh (kepala, bahu, siku, pinggul, lutut) yang dipakai AI untuk
+              menilai postur.
             </p>
           )}
         </div>
@@ -296,7 +315,7 @@ export default function CameraLiveView({ deviceId, canManage }: CameraLiveViewPr
         </p>
         {canManage && (
           <div className="flex items-center gap-2">
-            {isActive && (
+            {isActive && !(viaBridge && !stream.enabled) && (
               <Button variant="danger" size="sm" disabled={busy} onClick={toggle}>
                 {busy ? "Memproses..." : "Hentikan stream"}
               </Button>

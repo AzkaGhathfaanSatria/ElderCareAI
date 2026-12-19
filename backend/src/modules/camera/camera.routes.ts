@@ -1,3 +1,4 @@
+import { isBridgeActive } from "./bridge.status";
 import { Response, Router } from "express";
 import { currentVerdict } from "./fall.tracker";
 import { z } from "zod";
@@ -111,6 +112,7 @@ function dto(c: Awaited<ReturnType<typeof findCamera>> & object) {
     state: st.state,
     logs: st.logs,
     lastSeen: c.lastSeen?.toISOString() ?? null,
+    bridgeAktif: isBridgeActive(c, st.state),
     deteksi: getLatestDetections(c.id),
   };
 }
