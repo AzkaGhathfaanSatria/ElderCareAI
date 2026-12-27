@@ -115,7 +115,7 @@ function Register() {
                 <span className="font-serif text-lg">ElderCare AI</span>
               </div>
 
-              <p className="mb-3 text-sm font-medium text-accent/90">
+              <p className="mb-3 text-sm font-medium text-accent-light">
                 Bergabung dengan ElderCare AI
               </p>
 
@@ -132,7 +132,7 @@ function Register() {
             {/* Feature Cards */}
             <div className="relative mt-10 space-y-3">
               <div className="flex items-center gap-4 rounded-2xl bg-paper/[0.07] p-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/20 text-lg text-accent">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-lg text-accent-light">
                   +
                 </div>
 
@@ -146,7 +146,7 @@ function Register() {
               </div>
 
               <div className="flex items-center gap-4 rounded-2xl bg-paper/[0.07] p-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/20 text-lg text-accent">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-lg text-accent-light">
                   ◉
                 </div>
 
@@ -160,7 +160,7 @@ function Register() {
               </div>
 
               <div className="flex items-center gap-4 rounded-2xl bg-paper/[0.07] p-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/20 text-lg text-accent">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-lg text-accent-light">
                   ♥
                 </div>
 
@@ -386,7 +386,7 @@ function Register() {
                 <Button
                   type="submit"
                   variant="accent"
-                  className="w-full !rounded-full !py-3.5"
+                  className="w-full !py-3.5"
                   disabled={isLoading}
                 >
                   {isLoading ? "Mendaftarkan..." : "Buat Akun"}

@@ -227,6 +227,49 @@ def tcp_open(host, port, timeout=2.0):
         return False
 
 
+def rtsp_status(host, port, path, timeout=3.0):
+    """Kirim satu permintaan DESCRIBE mentah dan kembalikan kode jawaban kamera (mis. 200, 401, 404),
+    atau None bila tidak ada jawaban RTSP. Hanya untuk diagnosis, tidak membuka video."""
+    p = (path if path.startswith("/") else "/" + path) if path else ""
+    req = (f"DESCRIBE rtsp://{host}:{port}{p} RTSP/1.0\r\nCSeq: 1\r\n"
+           "Accept: application/sdp\r\nUser-Agent: ElderCareBridge\r\n\r\n").encode()
+    try:
+        with socket.create_connection((host, port), timeout=timeout) as sk:
+            sk.settimeout(timeout)
+            sk.sendall(req)
+            line = sk.recv(256).split(b"\r\n", 1)[0].decode("latin-1", "replace")
+    except OSError:
+        return None
+    parts = line.split()
+    if len(parts) >= 2 and parts[0].startswith("RTSP/") and parts[1].isdigit():
+        return int(parts[1])
+    return None
+
+
+def jelaskan_kegagalan(host, hasil, ada_login):
+    """Ringkasan bahasa awam dari jawaban kamera tiap percobaan: hasil = {(port, path): kode}."""
+    kode = [k for k in hasil.values()]
+    if not kode or all(k is None for k in kode):
+        return ("Port terbuka, tetapi kamera tidak menjawab sebagai RTSP. Kemungkinan itu bukan port video. "
+                "Cek di aplikasi/halaman kamera port RTSP-nya, lalu isi di Pengaturan lanjutan di web.")
+    hitung = {}
+    for k in kode:
+        hitung[k] = hitung.get(k, 0) + 1
+    ringkas = ", ".join(f"{'tanpa jawaban' if k is None else k}: {n}x" for k, n in sorted(hitung.items(), key=lambda x: str(x[0])))
+    if any(k == 401 for k in kode):
+        return (f"Kamera menjawab tetapi menolak login ({ringkas}). Periksa username dan password CCTV di web. "
+                "Beberapa kamera memakai akun khusus RTSP, bukan akun aplikasi.")
+    if all(k == 404 for k in kode if k is not None):
+        return (f"Kamera aktif tetapi tidak mengenali satu pun alamat umum ({ringkas}). Cari alamat RTSP "
+                "kamera ini (lihat buku manual, atau cari 'RTSP <merek kamera>'), lalu tempel di kolom "
+                "'URL RTSP lengkap' di Pengaturan lanjutan pada web.")
+    if any(k in (406, 454, 400, 461) for k in kode):
+        return (f"Kamera menolak permintaan ({ringkas}). Biasanya alamat/jalur stream-nya salah atau RTSP belum "
+                "diaktifkan di kamera. Aktifkan RTSP di pengaturan kamera, atau tempel alamat RTSP lengkap "
+                "dari manual kamera di Pengaturan lanjutan pada web.")
+    return (f"Kamera menjawab dengan kode tak terduga ({ringkas}). Salin pesan ini saat meminta bantuan.")
+
+
 def resolve_source(c):
     """Ubah pengaturan dari server menjadi URL RTSP yang benar. Port/path kosong dicari otomatis
     (hasilnya diingat di bridge-cache.json agar mulai berikutnya cepat)."""
@@ -255,9 +298,11 @@ def resolve_source(c):
             continue
         paths = [c["path"]] if c.get("path") else COMMON_PATHS
         print(f"Mencari alamat stream kamera otomatis di {host} (bisa sampai 1-2 menit)...", flush=True)
+        hasil = {}
         for port in open_ports:
             for path in paths:
                 url = build_rtsp(c, port, path)
+                hasil[(port, path)] = rtsp_status(host, port, path)
                 cap = open_capture_timed(url, 8000)
                 ok = False
                 if cap.isOpened():
@@ -278,8 +323,10 @@ def resolve_source(c):
                         pass
                     print(f"Stream ditemukan (port {port}{', ' + path if path else ''}).", flush=True)
                     return url
-        print("! Kamera terjangkau tetapi stream tidak bisa dibuka. Periksa username/password CCTV di web "
-              "(atau isi Port dan Path di Pengaturan lanjutan). Mencoba lagi...", flush=True)
+        print("! Kamera terjangkau tetapi stream tidak bisa dibuka.", flush=True)
+        print("  " + jelaskan_kegagalan(host, hasil, bool(c.get("user"))), flush=True)
+        print(f"  (Jawaban kamera per percobaan: {len(hasil)} alamat dicoba di port {'/'.join(map(str, open_ports))}.) "
+              "Mencoba lagi dalam 20 detik...", flush=True)
         time.sleep(20)
 
 

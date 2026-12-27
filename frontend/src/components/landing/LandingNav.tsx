@@ -53,10 +53,10 @@ function LandingNav() {
         <Link href="/" className="flex items-center gap-3" aria-label="ElderCare AI beranda">
           <BrandMark size={40} />
           <div>
-            <p className="font-serif text-lg leading-none">ElderCare AI</p>
-            <p className="mt-1 text-[10px] tracking-[0.13em] text-muted uppercase">
-              Elder monitoring system
+            <p className="whitespace-nowrap font-display text-lg font-semibold leading-none">
+              ElderCare AI
             </p>
+            <p className="mt-1 hidden text-[11px] text-muted sm:block">Pemantauan lansia</p>
           </div>
         </Link>
 
@@ -66,10 +66,10 @@ function LandingNav() {
               key={link.id}
               href={`#${link.id}`}
               aria-current={active === link.id ? "true" : undefined}
-              className={`rounded-full px-4 py-2 transition-colors duration-200 ${
+              className={`border-b-2 px-3 py-2 transition-colors duration-200 ${
                 active === link.id
-                  ? "bg-accent/10 font-semibold text-accent-dark"
-                  : "text-ink-soft hover:bg-surface hover:text-accent-dark"
+                  ? "border-accent font-semibold text-ink"
+                  : "border-transparent text-ink-soft hover:text-ink"
               }`}
             >
               {link.label}
@@ -80,13 +80,13 @@ function LandingNav() {
         <div className="flex items-center gap-2 sm:gap-3">
           <Link
             href="/login"
-            className="rounded-full px-4 py-2.5 text-sm font-semibold text-ink transition-colors duration-200 hover:bg-surface"
+            className="rounded-md px-4 py-2.5 text-sm font-semibold text-ink transition-colors duration-200 hover:bg-ink/5"
           >
             Masuk
           </Link>
           <Link
             href="/register"
-            className="rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition duration-200 hover:bg-accent-dark active:scale-[0.98]"
+            className="rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-accent-dark"
           >
             Daftar
           </Link>
@@ -96,7 +96,7 @@ function LandingNav() {
             aria-expanded={menuOpen}
             aria-controls="landing-menu"
             aria-label={menuOpen ? "Tutup menu" : "Buka menu"}
-            className="flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors duration-200 hover:bg-surface md:hidden"
+            className="flex h-10 w-10 items-center justify-center rounded-md text-ink transition-colors duration-200 hover:bg-ink/5 md:hidden"
           >
             <span aria-hidden="true" className="flex h-4 w-5 flex-col justify-between">
               <span

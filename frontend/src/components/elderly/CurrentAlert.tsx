@@ -89,7 +89,7 @@ function CurrentAlert({ alert }: CurrentAlertProps) {
               {fromCamera && (
                 <Link
                   href="/cameras"
-                  className="inline-flex items-center rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-surface transition-colors hover:bg-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
+                  className="inline-flex items-center rounded-md bg-ink px-3 py-1.5 text-xs font-semibold text-surface transition-colors hover:bg-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
                 >
                   Lihat kamera
                 </Link>

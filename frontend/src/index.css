@@ -1,32 +1,60 @@
+@import "@fontsource-variable/bricolage-grotesque/index.css";
+@import "@fontsource-variable/public-sans/index.css";
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-serif), ui-serif, Georgia, serif;
+  /* Huruf: Bricolage Grotesque untuk judul dan angka besar, Public Sans untuk isi (terbaca jelas, termasuk untuk mata yang mulai lelah). */
+  --font-display:
+    "Bricolage Grotesque Variable", "Public Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Public Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Nama lama dipertahankan agar kelas font-serif yang sudah dipakai di seluruh aplikasi ikut berganti. */
+  --font-serif: var(--font-display);
 
-  /* ElderCare AI — coklat hangat, trustworthy, editorial (bukan default blue SaaS) */
-  --color-ink: #3b2a1c;
-  --color-ink-soft: #5c4530;
-  --color-paper: #faf5ee;
-  --color-surface: #fffbf6;
-  --color-accent: #c1802f;
-  --color-accent-dark: #935c1e;
-  --color-danger: #b0432c;
-  --color-warn: #c99a3d;
-  --color-safe: #74804a;
-  --color-muted: #7d6b57;
-  --color-border: #e9dcc9;
-  --color-sidebar: #2a1c12;
-  --color-sidebar-soft: #3e2c1c;
+  /* ElderCare AI: "lembar jaga". Kertas dingin, tinta biru-hijau gelap, satu warna merek (ultramarin),
+     dan tiga warna status yang artinya tetap: aman, waspada, darurat. */
+  --color-ink: #12303a;
+  --color-ink-soft: #2d525d;
+  --color-paper: #f0f3f1;
+  --color-surface: #fbfcfb;
+  --color-accent: #2e48d6;
+  --color-accent-dark: #2236a8;
+  --color-accent-light: #9aa9ff; /* aksen di atas latar gelap */
+  --color-danger: #d02f1d;
+  --color-warn: #d99a00;
+  --color-safe: #17804c;
+  --color-muted: #566a70;
+  --color-border: #c9d3d0;
+  --color-sidebar: #0e2830;
+  --color-sidebar-soft: #17414d;
 
-  --shadow-card: 0 1px 2px rgba(22, 57, 46, 0.04), 0 1px 1px rgba(22, 57, 46, 0.03);
-  --shadow-card-lg: 0 4px 16px rgba(22, 57, 46, 0.08), 0 1px 2px rgba(22, 57, 46, 0.04);
+  /* Bentuk: sudut kecil seperti formulir cetak, bukan kartu membulat. */
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 5px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
+  --radius-3xl: 12px;
+
+  /* Tanpa bayangan lembut: pemisah berupa garis. */
+  --shadow-card: 0 1px 0 rgba(18, 48, 58, 0.08);
+  --shadow-card-lg: 0 10px 28px -16px rgba(18, 48, 58, 0.35);
 
   --animate-toast-in: toast-in 0.25s ease-out;
   --animate-pulse-soft: pulse-soft 1.4s ease-in-out infinite;
   --animate-fade-up: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-float: float 7s ease-in-out infinite;
   --animate-slide-down: slide-down 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-ekg-sweep: ekg-sweep 2.4s linear infinite;
+}
+
+@keyframes ekg-sweep {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
 }
 
 @keyframes toast-in {
@@ -94,12 +122,56 @@ section[id] {
 body {
   margin: 0;
   background: var(--color-paper);
-  color: #2e2418;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.015em;
+  line-height: 1.12;
+}
+
+/* Angka vital: lebar sama agar tidak bergoyang saat berubah. */
+.angka {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* Kertas EKG: kotak kecil tiap 8px, kotak besar tiap 40px. Dipakai hanya di tempat yang perlu terasa "monitor". */
+.kertas-ekg {
+  background-color: var(--color-surface);
+  background-image:
+    linear-gradient(to right, rgba(208, 47, 29, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(208, 47, 29, 0.09) 1px, transparent 1px),
+    linear-gradient(to right, rgba(208, 47, 29, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(208, 47, 29, 0.04) 1px, transparent 1px);
+  background-size:
+    40px 40px,
+    40px 40px,
+    8px 8px,
+    8px 8px;
+}
+
+/* Judul bagian ala formulir: garis tebal di atas, isi di bawahnya. */
+.lembar {
+  border-top: 2px solid var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 ::selection {
-  background: var(--color-ink);
-  color: var(--color-paper);
+  background: var(--color-accent);
+  color: #fff;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -111,5 +183,20 @@ body {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+  }
+}
+
+/* Panel gelap dengan kisi tipis, seperti layar monitor di ruang jaga. */
+.kertas-ekg-gelap {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Bar tab di bawah layar (HP): beri ruang agar isi halaman tidak tertutup. */
+@media (max-width: 767px) {
+  body.has-bottom-nav {
+    padding-bottom: 4.25rem;
   }
 }

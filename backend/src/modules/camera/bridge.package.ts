@@ -108,6 +108,8 @@ export function buildBridgePackage(server: string, key: string): Buffer {
   return buildZip([
     { name: "BACA-DULU.txt", data: Buffer.from(t("BACA-DULU.txt"), "utf8") },
     { name: "Mulai.bat", data: Buffer.from(t("Mulai.bat"), "utf8") },
+    { name: "Pasang-otomatis.bat", data: Buffer.from(t("Pasang-otomatis.bat"), "utf8") },
+    { name: "Hapus-otomatis.bat", data: Buffer.from(t("Hapus-otomatis.bat"), "utf8") },
     { name: "bridge.ini", data: Buffer.from(bridgeIni(server, key), "utf8") },
     { name: "requirements.txt", data: Buffer.from(t("requirements.txt"), "utf8") },
     { name: "camera_bridge.py", data: fs.readFileSync(BRIDGE_PY) },

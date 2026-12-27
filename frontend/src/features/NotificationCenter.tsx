@@ -146,7 +146,7 @@ function NotificationCenter() {
                             >
                               {item.title ?? item.type ?? "Peringatan"}
                               {unread && (
-                                <span className="ml-2 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent-dark">
+                                <span className="ml-2 rounded-sm bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent-dark">
                                   Baru
                                 </span>
                               )}

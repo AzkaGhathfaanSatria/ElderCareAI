@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import BrandMark from "../components/ui/BrandMark";
+import EcgTrace from "../components/ui/EcgTrace";
 import TextField from "../components/ui/TextField";
 import { type LoginInput, LoginSchema } from "../schemas/authSchema";
 import { login } from "../services/backendApi";
@@ -72,62 +73,54 @@ function LoginPage() {
   };
 
   return (
-    <main className="relative min-h-screen bg-paper">
-      {/* Aksen dekoratif — garis titik-titik ala catatan tangan, bukan blob gradient */}
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-[repeating-linear-gradient(90deg,var(--color-accent)_0,var(--color-accent)_10px,transparent_10px,transparent_20px)] opacity-60"
-        aria-hidden="true"
-      />
-
-      <div className="mx-auto flex min-h-screen max-w-md animate-fade-up flex-col justify-center px-5 py-8 sm:px-6 sm:py-12">
-        <Link
-          href="/"
-          className="group mb-6 inline-flex w-fit items-center gap-1.5 rounded-full text-sm font-medium text-muted transition-colors duration-200 hover:text-ink focus-visible:text-ink focus-visible:outline-none"
-        >
-          <span
-            aria-hidden="true"
-            className="transition-transform duration-200 group-hover:-translate-x-0.5"
-          >
-            ←
-          </span>
-          Kembali ke beranda
+    <main className="grid min-h-screen bg-paper lg:grid-cols-[1.05fr_1fr]">
+      <aside className="kertas-ekg-gelap relative hidden flex-col justify-between bg-sidebar p-12 text-white lg:flex">
+        <Link href="/" className="flex w-fit items-center gap-3" aria-label="ElderCare AI beranda">
+          <BrandMark size={44} tone="accent" />
+          <span className="font-display text-xl font-semibold">ElderCare AI</span>
         </Link>
 
-        {/* Logo */}
-        <div className="mb-6 flex items-center gap-3">
-          <BrandMark size={44} />
-          <div>
-            <p className="font-serif text-lg leading-none text-ink">ElderCare AI</p>
-            <p className="mt-1 text-xs tracking-wide text-muted">
-              Sistem Pemantauan Kesehatan Lansia
-            </p>
-          </div>
+        <div>
+          <h2 className="max-w-md text-5xl font-semibold leading-[1.05]">
+            Yang kamu sayangi, tetap terpantau.
+          </h2>
+          <p className="mt-5 max-w-sm leading-7 text-white/70">
+            Detak, aktivitas, dan kejadian jatuh dalam satu lembar jaga yang bisa dibuka keluarga
+            dan tenaga medis.
+          </p>
+          <EcgTrace status="aman" className="mt-10 h-16 opacity-90" label="Contoh garis detak" />
         </div>
 
-        {/* Heading */}
-        <header className="mb-6">
-          <p className="mb-2 text-sm font-medium text-accent-dark">Selamat datang kembali</p>
-          <h1 className="font-serif text-2xl leading-tight text-ink sm:text-3xl">
-            Yang kamu sayangi,
-            <br />
-            tetap terpantau.
-          </h1>
-        </header>
+        <p className="text-xs text-white/50">ElderCare AI © 2026</p>
+      </aside>
 
-        <div className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--shadow-card-lg)] sm:p-7">
-          <form onSubmit={handleSubmit} noValidate>
+      <div className="flex min-h-screen flex-col justify-center px-5 py-10 sm:px-10">
+        <div className="mx-auto w-full max-w-sm">
+          <Link
+            href="/"
+            className="group mb-8 inline-flex w-fit items-center gap-1.5 text-sm font-medium text-muted transition-colors duration-200 hover:text-ink"
+          >
+            <span aria-hidden="true">←</span>
+            Kembali ke beranda
+          </Link>
+
+          <div className="mb-6 flex items-center gap-3 lg:hidden">
+            <BrandMark size={40} />
+            <span className="font-display text-lg font-semibold text-ink">ElderCare AI</span>
+          </div>
+
+          <header className="lembar pt-5">
+            <h1 className="text-3xl font-semibold text-ink">Masuk</h1>
+            <p className="mt-2 text-muted">Lanjutkan memantau lansia dari akunmu.</p>
+          </header>
+
+          <form onSubmit={handleSubmit} noValidate className="mt-7">
             {formState.status === "error" && (
               <div
                 role="alert"
                 aria-live="polite"
-                className="mb-5 flex items-start gap-3 rounded-xl border border-danger/25 bg-danger/6 px-4 py-3 text-sm text-danger"
+                className="mb-5 flex items-start gap-3 rounded-md border border-danger/30 border-l-4 border-l-danger bg-danger/[0.06] px-4 py-3 text-sm text-danger"
               >
-                <span
-                  className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-danger/15 text-xs font-bold"
-                  aria-hidden="true"
-                >
-                  !
-                </span>
                 <p>{formState.message}</p>
               </div>
             )}
@@ -172,29 +165,23 @@ function LoginPage() {
               type="submit"
               disabled={loading}
               aria-label="Masuk ke sistem ElderCare AI"
-              className="w-full rounded-full bg-accent px-4 py-3.5 text-sm font-semibold text-white shadow-sm transition duration-200 hover:bg-accent-dark active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/25 disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-md bg-accent px-4 py-3.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? "Memproses..." : "Masuk"}
             </button>
           </form>
 
-          <div className="mt-6 text-center">
-            <p className="text-sm text-muted">
-              Belum memiliki akun?{" "}
-              <button
-                type="button"
-                onClick={() => router.push("/register")}
-                className="font-semibold text-ink underline decoration-accent decoration-2 underline-offset-4 transition hover:text-accent-dark"
-              >
-                Daftar sekarang
-              </button>
-            </p>
-          </div>
+          <p className="mt-6 text-sm text-muted">
+            Belum memiliki akun?{" "}
+            <button
+              type="button"
+              onClick={() => router.push("/register")}
+              className="font-semibold text-ink underline decoration-accent decoration-2 underline-offset-4 transition hover:text-accent-dark"
+            >
+              Daftar sekarang
+            </button>
+          </p>
         </div>
-
-        <p className="mt-6 text-center text-xs text-muted">
-          ElderCare AI © 2026 · Dibangun untuk keluarga yang peduli
-        </p>
       </div>
     </main>
   );

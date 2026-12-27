@@ -113,7 +113,7 @@ function CameraMonitoring() {
                         role="tab"
                         aria-selected={isActive}
                         onClick={() => selectCamera(camera.id)}
-                        className={`rounded-full border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 ${
+                        className={`rounded-md border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 ${
                           isActive
                             ? "border-ink bg-ink text-surface"
                             : "border-border bg-surface text-ink-soft hover:bg-ink/5"

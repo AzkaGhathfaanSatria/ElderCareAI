@@ -1,13 +1,13 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import type { HTMLAttributes, ReactNode } from "react";
 
-const cardVariants = cva("rounded-2xl bg-surface transition-shadow", {
+const cardVariants = cva("rounded-lg border-t-2 bg-surface", {
   variants: {
     variant: {
-      default: "border border-border shadow-[var(--shadow-card)]",
-      bordered: "border border-border shadow-[var(--shadow-card)]",
-      elevated: "border border-border shadow-[var(--shadow-card-lg)]",
-      alert: "border border-danger/25 ring-1 ring-danger/10 shadow-[var(--shadow-card)]",
+      default: "border border-border border-t-ink shadow-[var(--shadow-card)]",
+      bordered: "border border-border border-t-ink shadow-[var(--shadow-card)]",
+      elevated: "border border-border border-t-ink shadow-[var(--shadow-card-lg)]",
+      alert: "border border-danger/30 border-t-danger shadow-[var(--shadow-card)]",
     },
     padding: {
       none: "p-0",

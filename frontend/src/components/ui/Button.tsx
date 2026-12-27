@@ -2,15 +2,16 @@ import { cva, type VariantProps } from "class-variance-authority";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-full font-medium transition-colors " +
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ink " +
+  "inline-flex items-center justify-center gap-2 rounded-md font-semibold transition-colors " +
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-accent " +
     "disabled:cursor-not-allowed disabled:opacity-60",
   {
     variants: {
       variant: {
-        primary: "bg-ink text-paper hover:bg-ink-soft",
+        primary: "bg-ink text-white hover:bg-ink-soft",
         accent: "bg-accent text-white hover:bg-accent-dark",
-        secondary: "bg-ink/[0.06] text-ink hover:bg-ink/[0.1]",
+        secondary:
+          "border border-ink/25 bg-transparent text-ink hover:border-ink hover:bg-ink/[0.05]",
         ghost: "bg-transparent text-ink hover:bg-ink/[0.06]",
         danger: "bg-danger text-white hover:bg-danger/90",
       },

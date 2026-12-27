@@ -3,10 +3,10 @@
 import { useRouter } from "next/navigation";
 import ActivityChart from "../components/dashboard/ActivityChart";
 import AlertSummary from "../components/dashboard/AlertSummary";
-import ElderlyMonitoringCard from "../components/dashboard/ElderlyMonitoringCard";
-import EldersOverview from "../components/dashboard/EldersOverview";
-import HealthSummary from "../components/dashboard/HealthSummary";
-import ElderSelector from "../components/elderly/ElderSelector";
+import DayTimeline from "../components/dashboard/DayTimeline";
+import ElderStage from "../components/dashboard/ElderStage";
+import RecentEvents from "../components/dashboard/RecentEvents";
+import WatchRail from "../components/dashboard/WatchRail";
 import Footer from "../components/layout/Footer";
 import TopNav from "../components/layout/TopNav";
 import Button from "../components/ui/Button";
@@ -42,84 +42,70 @@ function Dashboard() {
     );
   }
 
-  const { elderly, health, activityHistory, alert } = monitoringQuery.data;
+  const { elderly, health, activityHistory, alert, anomalyHistory } = monitoringQuery.data;
   const hasElder = Boolean(elderly.id);
   const overview = overviewQuery.data ?? [];
-  const hasMultiple = selection.elders.length > 1;
   const anyAlert = alert.hasAlert || overview.some((item) => item.alert.hasAlert);
+  const railItems = overview.length > 0 ? overview : hasElder ? [monitoringQuery.data] : [];
+  const goDetail = () => router.push(`/elderly?lansia=${encodeURIComponent(elderly.id)}`);
 
   return (
     <div className="min-h-screen bg-paper">
       <TopNav hasNotification={anyAlert} />
 
       <main className="min-w-0">
-        <div className="p-4 sm:p-6 lg:p-8">
-          <section className="mb-8">
-            <h1 className="font-serif text-2xl text-ink sm:text-3xl">Dashboard Monitoring</h1>
-
-            <p className="mt-2 text-sm text-muted">
-              Pantau kondisi kesehatan dan aktivitas lansia secara berkala.
-            </p>
-          </section>
-
-          {!hasElder && (
-            <InlineNotice variant="warning" className="mb-6">
-              Belum ada lansia terdaftar, jadi data pemantauan belum tersedia. Daftarkan lansia dan
-              perangkatnya untuk mulai memantau.
-            </InlineNotice>
-          )}
-
-          {hasMultiple && overview.length > 0 && (
-            <EldersOverview
-              items={overview}
-              selectedId={selection.selectedId}
-              onSelect={selection.select}
-              onViewDetail={(id) => router.push(`/elderly?lansia=${encodeURIComponent(id)}`)}
-            />
-          )}
-
-          <ElderSelector
-            elders={selection.elders}
-            selectedId={selection.selectedId}
-            onSelect={selection.select}
-          />
-
-          <HealthSummary health={health} />
-
-          <section className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-            <ActivityChart
-              activityHistory={activityHistory}
-              selectedActivityDay={selectedActivityDay}
-              onActivitySelect={setSelectedActivityDay}
-            />
-
-            <AlertSummary
-              alert={alert}
-              onViewDetail={() => router.push(`/elderly?lansia=${encodeURIComponent(elderly.id)}`)}
-            />
-          </section>
-
-          {hasElder ? (
-            <ElderlyMonitoringCard
-              elderly={elderly}
-              onViewDetail={() => router.push(`/elderly?lansia=${encodeURIComponent(elderly.id)}`)}
-            />
-          ) : (
-            <section className="mt-6">
+        <div className="mx-auto max-w-[1600px] p-4 sm:p-6 lg:p-8">
+          {!hasElder ? (
+            <>
+              <h1 className="mb-6 text-3xl font-semibold text-ink sm:text-4xl">
+                Dashboard monitoring
+              </h1>
+              <InlineNotice variant="warning" className="mb-6">
+                Belum ada lansia terdaftar, jadi data pemantauan belum tersedia. Daftarkan lansia
+                dan perangkatnya untuk mulai memantau.
+              </InlineNotice>
               <Card className="flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h2 className="font-serif text-lg text-ink">Lansia yang Dipantau</h2>
-                  <p className="mt-1 text-sm text-muted">Belum ada lansia yang dipantau.</p>
+                  <h2 className="text-2xl font-semibold text-ink">Lansia yang dipantau</h2>
+                  <p className="mt-1 text-muted">Belum ada lansia yang dipantau.</p>
                 </div>
                 <Button
                   variant="primary"
                   size="sm"
                   onClick={() => router.push("/elderly/register")}
                 >
-                  Tambah Data Lansia
+                  Tambah data lansia
                 </Button>
               </Card>
-            </section>
+            </>
+          ) : (
+            <div className="grid items-start gap-6 xl:grid-cols-[19rem_minmax(0,1fr)_21rem]">
+              <WatchRail
+                items={railItems}
+                selectedId={selection.selectedId}
+                onSelect={selection.select}
+              />
+
+              <div className="min-w-0 space-y-6">
+                <ElderStage
+                  elderly={elderly}
+                  health={health}
+                  alert={alert}
+                  onViewDetail={goDetail}
+                />
+                <DayTimeline elderId={elderly.id} />
+                <ActivityChart
+                  activityHistory={activityHistory}
+                  selectedActivityDay={selectedActivityDay}
+                  onActivitySelect={setSelectedActivityDay}
+                />
+              </div>
+
+              <div className="space-y-6">
+                <AlertSummary alert={alert} onViewDetail={goDetail} />
+                <RecentEvents items={anomalyHistory} onViewAll={() => router.push("/riwayat")} />
+              </div>
+            </div>
           )}
         </div>
 

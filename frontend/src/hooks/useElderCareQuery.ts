@@ -16,8 +16,9 @@ export function useElderCareQuery(elderId?: string, enabled = true) {
 }
 
 /** Ringkasan semua lansia; diperbarui tiap 15 detik seperti di aplikasi mobile. */
-export function useEldersOverviewQuery() {
+export function useEldersOverviewQuery(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["elder-care", "overview"],
     queryFn: fetchEldersOverview,
     refetchInterval: 15 * 1000,

@@ -23,7 +23,7 @@ function Select<T extends string>({
       >
         <SelectPrimitive.Trigger
           aria-label={label}
-          className="inline-flex min-w-28 items-center justify-between gap-3 rounded-full border border-border bg-surface px-3.5 py-2 text-sm text-ink-soft outline-none transition hover:border-ink/30 focus:border-ink focus:ring-2 focus:ring-ink/10"
+          className="inline-flex min-w-28 items-center justify-between gap-3 rounded-md border border-border bg-surface px-3.5 py-2 text-sm text-ink-soft outline-none transition hover:border-ink/30 focus:border-ink focus:ring-2 focus:ring-ink/10"
         >
           <SelectPrimitive.Value />
           <SelectPrimitive.Icon aria-hidden="true">▾</SelectPrimitive.Icon>

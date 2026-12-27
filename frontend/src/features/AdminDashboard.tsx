@@ -60,9 +60,9 @@ function AdminDashboard() {
               <span className="font-serif text-3xl text-ink">
                 {elders.isPending ? "…" : elderItems.length}
               </span>
-              <Badge variant="success" className="mt-3">
-                Terdaftar
-              </Badge>
+              <div className="mt-3">
+                <Badge variant="success">Terdaftar</Badge>
+              </div>
             </div>
             <div className="p-5">
               <p className="text-sm text-muted">Perangkat Terhubung</p>
@@ -70,21 +70,22 @@ function AdminDashboard() {
                 {devices.isPending ? "…" : activeDevices}
               </span>
               <span className="text-xs text-muted"> / {deviceItems.length}</span>
-              <Badge
-                variant={activeDevices === deviceItems.length ? "success" : "warning"}
-                className="mt-3"
-              >
-                Status perangkat
-              </Badge>
+              <div className="mt-3">
+                <Badge variant={activeDevices === deviceItems.length ? "success" : "warning"}>
+                  Status perangkat
+                </Badge>
+              </div>
             </div>
             <div className="p-5">
               <p className="text-sm text-muted">Server Aplikasi</p>
               <span className="font-serif text-3xl text-ink">
                 {health.isPending ? "…" : health.isError ? "Down" : "Aktif"}
               </span>
-              <Badge variant={health.isError ? "warning" : "success"} className="mt-3">
-                {health.isError ? "Perlu Diperiksa" : "Berjalan normal"}
-              </Badge>
+              <div className="mt-3">
+                <Badge variant={health.isError ? "warning" : "success"}>
+                  {health.isError ? "Perlu Diperiksa" : "Berjalan normal"}
+                </Badge>
+              </div>
             </div>
           </Card>
           <section className="grid grid-cols-1 gap-6 xl:grid-cols-2">

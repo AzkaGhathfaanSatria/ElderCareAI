@@ -259,7 +259,7 @@ function AlertWatcher() {
           <button
             type="button"
             onClick={() => router.push(target)}
-            className={`rounded-full px-4 py-2 transition duration-200 active:scale-[0.98] ${
+            className={`rounded-md px-4 py-2 transition duration-200 active:scale-[0.98] ${
               high
                 ? "bg-white text-danger hover:bg-white/90"
                 : "bg-ink text-paper hover:bg-ink-soft"
@@ -270,7 +270,7 @@ function AlertWatcher() {
           <button
             type="button"
             onClick={() => void markRead(top.id)}
-            className="rounded-full border border-current/40 px-4 py-2 transition duration-200 hover:bg-white/10"
+            className="rounded-md border border-current/40 px-4 py-2 transition duration-200 hover:bg-white/10"
           >
             Tandai dibaca
           </button>
@@ -278,7 +278,7 @@ function AlertWatcher() {
             type="button"
             onClick={toggleSound}
             aria-pressed={soundOn}
-            className="rounded-full border border-current/40 px-3 py-2 transition duration-200 hover:bg-white/10"
+            className="rounded-md border border-current/40 px-3 py-2 transition duration-200 hover:bg-white/10"
           >
             {soundOn ? "Suara: nyala" : "Suara: mati"}
           </button>
@@ -286,7 +286,7 @@ function AlertWatcher() {
             <button
               type="button"
               onClick={() => void askBrowserPermission()}
-              className="rounded-full border border-current/40 px-3 py-2 transition duration-200 hover:bg-white/10"
+              className="rounded-md border border-current/40 px-3 py-2 transition duration-200 hover:bg-white/10"
             >
               Aktifkan notifikasi browser
             </button>

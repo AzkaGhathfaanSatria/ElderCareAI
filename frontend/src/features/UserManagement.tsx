@@ -196,7 +196,7 @@ function UserManagement() {
             {usersQuery.isPending ? (
               <p className="text-sm text-muted">Memuat pengguna...</p>
             ) : filteredUsers.length ? (
-              <ol className="divide-y divide-border">
+              <ol className="divide-y divide-border pt-2">
                 {filteredUsers.map((user) => (
                   <li
                     key={user.id}

@@ -41,3 +41,20 @@ export function riskStatus(level: string): StatusBadge {
 
 /** 0 berarti belum ada pembacaan: tampil "–" supaya tidak terbaca sebagai nilai asli. */
 export const valueOrDash = (value: number) => (value > 0 ? value : "–");
+
+/**
+ * Status untuk penanda garis detak: darurat bila ada peringatan tingkat tinggi, waspada bila ada
+ * peringatan lain atau risiko sedang, offline bila belum ada data jam, selain itu aman.
+ * Ini ringkasan status, bukan rekaman EKG.
+ */
+export function ecgStatusFor(
+  health: { heartRate: number; risk: string },
+  alert: { hasAlert: boolean; level: string },
+  wearableConnected: boolean,
+): "aman" | "waspada" | "darurat" | "offline" {
+  if (alert.hasAlert && alert.level.toLowerCase() === "tinggi") return "darurat";
+  if (alert.hasAlert || health.risk.toLowerCase() === "sedang") return "waspada";
+  if (health.risk.toLowerCase() === "tinggi") return "darurat";
+  if (!wearableConnected || !(health.heartRate > 0)) return "offline";
+  return "aman";
+}

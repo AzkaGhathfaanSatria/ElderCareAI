@@ -1,26 +1,17 @@
 "use client";
 
+import { ecgStatusFor } from "../../lib/healthStatus";
 import type { ElderCareData } from "../../types/elderCare";
 import Badge from "../ui/Badge";
 import Button from "../ui/Button";
 import Card from "../ui/Card";
+import EcgTrace from "../ui/EcgTrace";
 
 interface EldersOverviewProps {
   items: ElderCareData[];
   selectedId: string;
   onSelect: (id: string) => void;
   onViewDetail: (id: string) => void;
-}
-
-function initials(name: string) {
-  return (
-    name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? "")
-      .join("") || "?"
-  );
 }
 
 /** Kartu ringkas semua lansia yang dipantau, dengan status peringatan masing-masing. */
@@ -31,7 +22,7 @@ function EldersOverview({ items, selectedId, onSelect, onViewDetail }: EldersOve
     <section className="mb-6">
       <Card className="p-6">
         <header className="mb-5">
-          <h2 className="font-serif text-lg text-ink">Semua Lansia yang Dipantau</h2>
+          <h2 className="text-2xl font-semibold text-ink">Semua lansia yang dipantau</h2>
 
           <p className="mt-1 text-sm text-muted">
             {needAttention > 0
@@ -40,72 +31,52 @@ function EldersOverview({ items, selectedId, onSelect, onViewDetail }: EldersOve
           </p>
         </header>
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+        <ul className="-mx-6 -mb-6 border-t border-border">
           {items.map(({ elderly, health, alert }) => {
             const selected = elderly.id === selectedId;
+            const status = ecgStatusFor(health, alert, elderly.wearableStatus === "Terhubung");
             return (
-              <article
+              <li
                 key={elderly.id}
-                className={`rounded-xl border p-4 ${
-                  alert.hasAlert
-                    ? "border-danger/30 bg-danger/5"
+                className={`grid items-center gap-x-6 gap-y-3 border-b border-border px-6 py-4 border-l-4 border-l-transparent lg:grid-cols-[14rem_1fr_7rem_16rem] ${
+                  status === "darurat"
+                    ? "border-l-4 border-l-danger bg-danger/[0.04]"
                     : selected
-                      ? "border-accent bg-accent/5"
-                      : "border-border"
+                      ? "border-l-4 border-l-accent bg-accent/[0.04]"
+                      : ""
                 }`}
               >
-                <div className="flex items-center gap-3">
-                  <div
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent/15 font-bold text-accent-dark"
-                    aria-hidden="true"
-                  >
-                    {initials(elderly.name)}
-                  </div>
+                <div className="min-w-0">
+                  <h3 className="truncate font-display text-xl font-semibold text-ink">
+                    {elderly.name}
+                  </h3>
+                  <p className="text-sm text-muted">
+                    {elderly.age > 0 ? `${elderly.age} tahun` : "Usia belum diisi"}
+                  </p>
+                </div>
 
-                  <div className="min-w-0">
-                    <h3 className="truncate font-semibold text-ink">{elderly.name}</h3>
-
-                    <p className="text-sm text-muted">
-                      {elderly.age > 0 ? `${elderly.age} tahun` : "Usia belum diisi"}
-                    </p>
+                <div className="min-w-0">
+                  <EcgTrace status={status} className="h-9" />
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {alert.hasAlert ? (
+                      <Badge variant="danger">{alert.type}</Badge>
+                    ) : (
+                      <Badge variant="success">Tidak ada peringatan</Badge>
+                    )}
+                    <Badge variant={elderly.wearableStatus === "Terhubung" ? "success" : "neutral"}>
+                      Wearable {elderly.wearableStatus}
+                    </Badge>
                   </div>
                 </div>
 
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {alert.hasAlert ? (
-                    <Badge variant="danger">{alert.type}</Badge>
-                  ) : (
-                    <Badge variant="success">Tidak ada peringatan</Badge>
-                  )}
+                <p className="angka text-3xl font-semibold text-ink">
+                  {health.heartRate > 0 ? health.heartRate : "–"}
+                  <span className="ml-1 font-sans text-sm font-normal text-muted">
+                    {health.heartRate > 0 ? health.heartRateUnit : ""}
+                  </span>
+                </p>
 
-                  <Badge variant={elderly.wearableStatus === "Terhubung" ? "success" : "neutral"}>
-                    Wearable {elderly.wearableStatus}
-                  </Badge>
-                </div>
-
-                <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
-                  <div>
-                    <dt className="text-xs text-muted">Detak</dt>
-                    <dd className="font-semibold text-ink">
-                      {health.heartRate > 0 ? `${health.heartRate} ${health.heartRateUnit}` : "-"}
-                    </dd>
-                  </div>
-
-                  <div>
-                    <dt className="text-xs text-muted">Aktivitas</dt>
-                    <dd className="font-semibold text-ink">
-                      {health.activity}
-                      {health.activityUnit}
-                    </dd>
-                  </div>
-
-                  <div>
-                    <dt className="text-xs text-muted">Risiko</dt>
-                    <dd className="font-semibold text-ink">{health.risk}</dd>
-                  </div>
-                </dl>
-
-                <div className="mt-4 flex gap-2">
+                <div className="flex gap-2">
                   <Button
                     variant={selected ? "secondary" : "primary"}
                     size="sm"
@@ -125,10 +96,10 @@ function EldersOverview({ items, selectedId, onSelect, onViewDetail }: EldersOve
                     Detail
                   </Button>
                 </div>
-              </article>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </Card>
     </section>
   );

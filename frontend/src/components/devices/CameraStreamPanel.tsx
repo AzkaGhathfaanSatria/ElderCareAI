@@ -37,6 +37,23 @@ const STATE_LABEL: Record<
   stopped: { text: "Berhenti", variant: "neutral" },
 };
 
+/** True bila alamat adalah IP jaringan rumah/kantor (192.168.x, 10.x, 172.16-31.x) atau localhost. */
+function isLocalAddress(host: string): boolean {
+  const h = host.trim().toLowerCase();
+  if (h === "localhost" || h.endsWith(".local")) return true;
+  const m = h.match(/^(\d+)\.(\d+)\.\d+\.\d+$/);
+  if (!m) return false;
+  const a = Number(m[1]);
+  const b = Number(m[2]);
+  return a === 10 || a === 127 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+}
+
+/** True bila halaman ini dibuka dari server yang berada di internet (bukan komputer/jaringan lokal). */
+function pageIsRemote(): boolean {
+  if (typeof window === "undefined") return false;
+  return !isLocalAddress(window.location.hostname);
+}
+
 export default function CameraStreamPanel({
   deviceId,
   elderId,
@@ -177,7 +194,7 @@ export default function CameraStreamPanel({
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
       setNotice({
         ok: true,
-        text: "Paket terunduh. Ekstrak di komputer yang satu jaringan dengan CCTV, lalu klik dua kali Mulai.bat.",
+        text: "Paket terunduh. Ekstrak di komputer yang satu jaringan dengan CCTV, lalu klik dua kali Mulai.bat (lalu Pasang-otomatis.bat agar jalan sendiri).",
       });
     } catch (e) {
       setNotice({ ok: false, text: errText(e) });
@@ -213,6 +230,8 @@ export default function CameraStreamPanel({
   };
 
   const st = STATE_LABEL[stream?.state ?? "stopped"];
+  /** Server di internet + IP kamera di jaringan rumah: server tidak bisa menjangkau kamera, wajib lewat bridge. */
+  const lewatBridge = form.host.trim() !== "" && isLocalAddress(form.host) && pageIsRemote();
   const canSave = form.host.trim().length > 0;
 
   return (
@@ -221,7 +240,7 @@ export default function CameraStreamPanel({
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent/5 px-3 py-1 text-left text-xs font-medium text-ink transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
+        className="inline-flex items-center gap-2 rounded-md border border-accent/40 bg-accent/5 px-3 py-1 text-left text-xs font-medium text-ink transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
       >
         <span className="flex items-center gap-1.5">
           <svg
@@ -282,12 +301,21 @@ export default function CameraStreamPanel({
                 <Button variant="secondary" size="sm" disabled={busy !== ""} onClick={unduhPaket}>
                   {busy === "paket" ? "Menyiapkan..." : "Unduh paket bridge"}
                 </Button>
-                <p>
-                  Tombol <strong>Mulai</strong> dan <strong>Tes koneksi</strong> di bawah hanya
-                  untuk server yang berada di jaringan yang sama dengan kamera. Bila server di
-                  internet (VPS), cukup pakai paket bridge. Setelah penghubung jalan, kamera
-                  otomatis tampil &quot;Terhubung&quot; dan Livecam bisa dibuka.
-                </p>
+                {lewatBridge ? (
+                  <p className="font-medium text-ink">
+                    IP kamera ini ada di jaringan rumah, jadi server di internet tidak bisa
+                    menjangkaunya langsung. Cukup pakai paket bridge. Tombol Tes koneksi dan Mulai
+                    disembunyikan karena tidak akan berhasil. Setelah penghubung jalan, status di
+                    bawah berubah jadi &quot;Terhubung&quot;.
+                  </p>
+                ) : (
+                  <p>
+                    Tombol <strong>Mulai</strong> dan <strong>Tes koneksi</strong> di bawah hanya
+                    untuk server yang berada di jaringan yang sama dengan kamera. Bila server di
+                    internet (VPS), cukup pakai paket bridge. Setelah penghubung jalan, kamera
+                    otomatis tampil &quot;Terhubung&quot; dan Livecam bisa dibuka.
+                  </p>
+                )}
               </div>
               {stream?.push && (
                 <div className="space-y-2 rounded-lg border border-accent/40 bg-accent/5 px-3 py-3 text-xs text-muted">
@@ -363,7 +391,9 @@ export default function CameraStreamPanel({
                 />
               </div>
               <p className="text-xs text-muted">
-                Port dan alamat stream dicari otomatis saat Tes koneksi atau Mulai.
+                {lewatBridge
+                  ? "Port dan alamat stream dicari otomatis oleh penghubung (bridge) di komputer rumah."
+                  : "Port dan alamat stream dicari otomatis saat Tes koneksi atau Mulai."}
               </p>
               <details className="text-sm">
                 <summary className="cursor-pointer text-muted">
@@ -398,14 +428,16 @@ export default function CameraStreamPanel({
                 </div>
               </details>
               <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={!canSave || busy !== ""}
-                  onClick={test}
-                >
-                  {busy === "test" ? "Menguji..." : "Tes koneksi"}
-                </Button>
+                {!lewatBridge && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={!canSave || busy !== ""}
+                    onClick={test}
+                  >
+                    {busy === "test" ? "Menguji..." : "Tes koneksi"}
+                  </Button>
+                )}
                 <Button
                   variant="accent"
                   size="sm"
@@ -414,14 +446,16 @@ export default function CameraStreamPanel({
                 >
                   {busy === "save" ? "Menyimpan..." : "Simpan"}
                 </Button>
-                <Button
-                  variant={stream?.enabled ? "danger" : "primary"}
-                  size="sm"
-                  disabled={!stream?.configured || busy !== ""}
-                  onClick={toggle}
-                >
-                  {stream?.enabled ? "Hentikan" : "Mulai"}
-                </Button>
+                {!lewatBridge && (
+                  <Button
+                    variant={stream?.enabled ? "danger" : "primary"}
+                    size="sm"
+                    disabled={!stream?.configured || busy !== ""}
+                    onClick={toggle}
+                  >
+                    {stream?.enabled ? "Hentikan" : "Mulai"}
+                  </Button>
+                )}
                 <Badge variant={st.variant}>{st.text}</Badge>
                 {stream?.lastSeen && (
                   <span className="text-xs text-muted">
@@ -429,7 +463,7 @@ export default function CameraStreamPanel({
                   </span>
                 )}
               </div>
-              {!stream?.configured && (
+              {!stream?.configured && !lewatBridge && (
                 <p className="text-xs text-muted">Simpan pengaturan dulu sebelum menekan Mulai.</p>
               )}
               {notice && (

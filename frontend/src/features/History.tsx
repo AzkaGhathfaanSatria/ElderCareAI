@@ -81,6 +81,10 @@ function HeartRateTrend({ items }: { items: ConditionRecord[] }) {
   const line = points
     .map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`)
     .join(" ");
+  // Banyak titik (rentang panjang): titik aman dikecilkan agar garis tetap terbaca; yang perlu perhatian tetap menonjol.
+  const padat = points.length > 60;
+  const radius = (status: ConditionStatus) =>
+    status === "aman" || status === "tidak_ada_data" ? (padat ? 1.6 : 3.5) : padat ? 3.6 : 4.5;
   const ticks = [vMin, Math.round((vMin + vMax) / 2), vMax];
 
   return (
@@ -115,7 +119,7 @@ function HeartRateTrend({ items }: { items: ConditionRecord[] }) {
         d={line}
         fill="none"
         stroke="var(--color-accent)"
-        strokeWidth="2"
+        strokeWidth={padat ? 1.25 : 2}
         strokeLinejoin="round"
         strokeLinecap="round"
       />
@@ -124,9 +128,9 @@ function HeartRateTrend({ items }: { items: ConditionRecord[] }) {
           key={p.t}
           cx={x(p.t)}
           cy={y(p.v)}
-          r="3.5"
+          r={radius(p.status)}
           fill={STATUS[p.status].color}
-          stroke="var(--color-surface)"
+          stroke={padat ? "none" : "var(--color-surface)"}
           strokeWidth="1.5"
         />
       ))}

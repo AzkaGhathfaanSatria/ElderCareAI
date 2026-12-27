@@ -450,7 +450,9 @@ function DeviceManagement() {
                             {device.elderName
                               ? `Lansia: ${device.elderName}`
                               : "Belum ada nama lansia"}
-                            {device.lastSeen ? ` · Terakhir terlihat ${device.lastSeen}` : ""}
+                            {device.lastSeen
+                              ? ` · Terakhir terlihat ${formatWaktu(device.lastSeen)}`
+                              : ""}
                             {typeof device.battery === "number"
                               ? ` · Baterai ${device.battery}%`
                               : ""}
@@ -557,4 +559,22 @@ function DeviceManagement() {
     </div>
   );
 }
+/** Waktu ISO dari server -> "22 Des 2026, 19.50 WIB". Nilai tak valid ditampilkan apa adanya. */
+function formatWaktu(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const tanggal = d.toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  });
+  const jam = d.toLocaleTimeString("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Jakarta",
+  });
+  return `${tanggal}, ${jam} WIB`;
+}
+
 export default DeviceManagement;

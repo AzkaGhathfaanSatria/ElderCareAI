@@ -10,6 +10,11 @@ Cara pakai
    - Pertama kali: otomatis memasang Python dan komponen (butuh internet, beberapa menit).
 3. Selesai. Jendela hitam akan menampilkan "Mengirim ke ..." lalu angka-angka. Biarkan terbuka.
 
+Agar jalan sendiri saat komputer dinyalakan (disarankan)
+- Klik dua kali  Pasang-otomatis.bat  sekali saja. Setelah itu penghubung mulai sendiri
+  setiap kali Anda masuk Windows, jadi tidak mati bila jendelanya tertutup atau komputer restart.
+- Folder ini jangan dipindah atau dihapus. Untuk membatalkan: Hapus-otomatis.bat.
+
 Mengatur kamera (IP, username, password CCTV)
 - Semuanya diisi di WEB: Perangkat > kamera ini > Pengaturan stream > Simpan.
 - Tidak perlu mengubah file apa pun di folder ini. Kalau IP diganti di web,
@@ -22,4 +27,6 @@ Jangan dibagikan
 Masalah umum
 - "Isi IP kamera di web dulu": isi Pengaturan stream di web, lalu tunggu beberapa detik.
 - "Kamera tidak terjangkau": komputer ini tidak satu jaringan dengan CCTV, atau IP salah.
+- "Kamera terjangkau tetapi stream tidak bisa dibuka": baca baris di bawahnya, jendela
+  menjelaskan penyebabnya (login ditolak, alamat stream tidak dikenal, atau RTSP belum aktif).
 - "Kunci ditolak": unduh paket baru dari web.
