@@ -1,31 +1,30 @@
-@import "@fontsource-variable/bricolage-grotesque/index.css";
+@import "@fontsource-variable/fraunces/index.css";
 @import "@fontsource-variable/public-sans/index.css";
 @import "tailwindcss";
 
 @theme {
-  /* Huruf: Bricolage Grotesque untuk judul dan angka besar, Public Sans untuk isi (terbaca jelas, termasuk untuk mata yang mulai lelah). */
-  --font-display:
-    "Bricolage Grotesque Variable", "Public Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Huruf: Fraunces (serif hangat) untuk judul dan angka besar, Public Sans untuk isi (terbaca jelas, termasuk untuk mata yang mulai lelah). */
+  --font-display: "Fraunces Variable", Georgia, ui-serif, serif;
   --font-sans: "Public Sans Variable", ui-sans-serif, system-ui, sans-serif;
   /* Nama lama dipertahankan agar kelas font-serif yang sudah dipakai di seluruh aplikasi ikut berganti. */
   --font-serif: var(--font-display);
 
-  /* ElderCare AI: "lembar jaga". Kertas dingin, tinta biru-hijau gelap, satu warna merek (ultramarin),
+  /* ElderCare AI: coklat hangat. Kertas krem, tinta coklat tua, satu warna merek (karamel),
      dan tiga warna status yang artinya tetap: aman, waspada, darurat. */
-  --color-ink: #12303a;
-  --color-ink-soft: #2d525d;
-  --color-paper: #f0f3f1;
-  --color-surface: #fbfcfb;
-  --color-accent: #2e48d6;
-  --color-accent-dark: #2236a8;
-  --color-accent-light: #9aa9ff; /* aksen di atas latar gelap */
-  --color-danger: #d02f1d;
-  --color-warn: #d99a00;
-  --color-safe: #17804c;
-  --color-muted: #566a70;
-  --color-border: #c9d3d0;
-  --color-sidebar: #0e2830;
-  --color-sidebar-soft: #17414d;
+  --color-ink: #3b2a1c;
+  --color-ink-soft: #5c4530;
+  --color-paper: #faf5ee;
+  --color-surface: #fffbf6;
+  --color-accent: #a9681d;
+  --color-accent-dark: #7d4d14;
+  --color-accent-light: #e6bd7e; /* aksen di atas latar gelap */
+  --color-danger: #b0432c;
+  --color-warn: #c99a3d;
+  --color-safe: #5f7a3c;
+  --color-muted: #7d6b57;
+  --color-border: #e1d2bd;
+  --color-sidebar: #2a1c12;
+  --color-sidebar-soft: #3e2c1c;
 
   /* Bentuk: sudut kecil seperti formulir cetak, bukan kartu membulat. */
   --radius-xs: 2px;
@@ -37,8 +36,8 @@
   --radius-3xl: 12px;
 
   /* Tanpa bayangan lembut: pemisah berupa garis. */
-  --shadow-card: 0 1px 0 rgba(18, 48, 58, 0.08);
-  --shadow-card-lg: 0 10px 28px -16px rgba(18, 48, 58, 0.35);
+  --shadow-card: 0 1px 0 rgba(59, 42, 28, 0.08);
+  --shadow-card-lg: 0 10px 28px -16px rgba(59, 42, 28, 0.35);
 
   --animate-toast-in: toast-in 0.25s ease-out;
   --animate-pulse-soft: pulse-soft 1.4s ease-in-out infinite;
@@ -46,6 +45,53 @@
   --animate-float: float 7s ease-in-out infinite;
   --animate-slide-down: slide-down 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-ekg-sweep: ekg-sweep 2.4s linear infinite;
+  --animate-denyut: denyut 1s ease-in-out infinite;
+  --animate-tumbuh-x: tumbuh-x 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-tumbuh-y: tumbuh-y 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-kedip: kedip-nilai 1.2s ease-out;
+}
+
+/* Denyut "lub-dub": dua kali membesar singkat, lalu diam sampai detak berikutnya. */
+@keyframes denyut {
+  0%,
+  60%,
+  100% {
+    transform: scale(1);
+  }
+  12% {
+    transform: scale(1.28);
+  }
+  24% {
+    transform: scale(1);
+  }
+  36% {
+    transform: scale(1.14);
+  }
+}
+@keyframes tumbuh-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes tumbuh-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+/* Sorot sekilas saat angka berubah, supaya terlihat ada data baru masuk. */
+@keyframes kedip-nilai {
+  from {
+    background-color: color-mix(in oklab, var(--color-accent-light) 70%, transparent);
+  }
+  to {
+    background-color: transparent;
+  }
 }
 
 @keyframes ekg-sweep {
@@ -148,10 +194,10 @@ h3 {
 .kertas-ekg {
   background-color: var(--color-surface);
   background-image:
-    linear-gradient(to right, rgba(208, 47, 29, 0.09) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(208, 47, 29, 0.09) 1px, transparent 1px),
-    linear-gradient(to right, rgba(208, 47, 29, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(208, 47, 29, 0.04) 1px, transparent 1px);
+    linear-gradient(to right, rgba(169, 104, 29, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(169, 104, 29, 0.11) 1px, transparent 1px),
+    linear-gradient(to right, rgba(169, 104, 29, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(169, 104, 29, 0.05) 1px, transparent 1px);
   background-size:
     40px 40px,
     40px 40px,

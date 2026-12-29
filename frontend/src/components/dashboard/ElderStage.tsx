@@ -5,6 +5,7 @@ import {
   sleepStatus,
   valueOrDash,
 } from "../../lib/healthStatus";
+import { useBaruBerubah, useCountUp } from "../../lib/useCountUp";
 import type { AlertData, Elderly, Health } from "../../types/elderCare";
 import Badge from "../ui/Badge";
 import Button from "../ui/Button";
@@ -25,19 +26,29 @@ function ElderStage({ elderly, health, alert, onViewDetail }: ElderStageProps) {
   const sleep = sleepStatus(health.sleep);
   const risk = riskStatus(health.risk);
 
+  const bpm = health.heartRate > 0 ? Math.round(health.heartRate) : 0;
+  const bpmShown = Math.round(useCountUp(bpm));
+  const bpmBaru = useBaruBerubah(bpm);
+  const oksigen = health.oxygen && health.oxygen > 0 ? Math.round(health.oxygen) : 0;
+  const oksigenShown = Math.round(useCountUp(oksigen));
+  const oksigenBaru = useBaruBerubah(oksigen);
+  const berdenyut = bpm > 0 && status !== "offline";
+
   const cells = [
     {
       label: "Oksigen darah (SpO2)",
-      value: health.oxygen && health.oxygen > 0 ? `${Math.round(health.oxygen)}%` : "–",
+      value: oksigen > 0 ? `${oksigenShown}%` : "–",
+      baru: oksigenBaru,
       badge: null,
     },
-    { label: "Aktivitas hari ini", value: `${health.activity}%`, badge: activity },
+    { label: "Aktivitas hari ini", value: `${health.activity}%`, badge: activity, baru: false },
     {
       label: "Durasi tidur",
       value: `${valueOrDash(health.sleep)} ${health.sleep > 0 ? health.sleepUnit : ""}`,
       badge: sleep,
+      baru: false,
     },
-    { label: "Status risiko", value: health.risk, badge: risk },
+    { label: "Status risiko", value: health.risk, badge: risk, baru: false },
   ];
 
   return (
@@ -68,11 +79,32 @@ function ElderStage({ elderly, health, alert, onViewDetail }: ElderStageProps) {
       </header>
 
       <div className="kertas-ekg mt-5 grid items-center gap-x-6 border-y border-border px-5 py-4 sm:grid-cols-[auto_1fr]">
-        <p className="angka text-7xl font-semibold leading-none text-ink">
-          {valueOrDash(health.heartRate)}
-          <span className="ml-2 font-sans text-base font-normal text-muted">
-            {health.heartRateUnit}
-          </span>
+        <p
+          className={`angka flex items-center gap-3 rounded-md text-7xl font-semibold leading-none text-ink ${
+            bpmBaru ? "animate-kedip" : ""
+          }`}
+        >
+          {bpm > 0 ? bpmShown : valueOrDash(health.heartRate)}
+          <span className="font-sans text-base font-normal text-muted">{health.heartRateUnit}</span>
+          {berdenyut && (
+            <svg
+              viewBox="0 0 24 24"
+              className="size-7 shrink-0 animate-denyut"
+              style={{
+                animationDuration: `${Math.min(Math.max(60 / bpm, 0.3), 2)}s`,
+                color:
+                  status === "aman"
+                    ? "var(--color-safe)"
+                    : status === "waspada"
+                      ? "var(--color-warn)"
+                      : "var(--color-danger)",
+              }}
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M12 21C12 21 3 14.5 3 8.5A4.5 4.5 0 0 1 12 6.5A4.5 4.5 0 0 1 21 8.5C21 14.5 12 21 12 21Z" />
+            </svg>
+          )}
         </p>
         <EcgTrace status={status} className="mt-3 h-20 sm:mt-0" />
       </div>
@@ -84,7 +116,13 @@ function ElderStage({ elderly, health, alert, onViewDetail }: ElderStageProps) {
             className="border-border px-5 py-4 max-lg:[&:nth-child(n+3)]:border-t"
           >
             <dt className="text-sm text-muted">{cell.label}</dt>
-            <dd className="angka mt-1 text-3xl font-semibold text-ink">{cell.value}</dd>
+            <dd
+              className={`angka mt-1 w-fit rounded-md text-3xl font-semibold text-ink ${
+                cell.baru ? "animate-kedip" : ""
+              }`}
+            >
+              {cell.value}
+            </dd>
             {cell.badge && (
               <dd className="mt-2">
                 <Badge variant={cell.badge.variant}>{cell.badge.label}</Badge>

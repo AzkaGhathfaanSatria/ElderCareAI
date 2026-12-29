@@ -27,7 +27,7 @@ function ActivityChart({
         role="img"
         aria-label="Grafik aktivitas selama tujuh hari"
       >
-        {activityHistory.map((item) => (
+        {activityHistory.map((item, i) => (
           <div
             key={item.day}
             className="flex h-full flex-1 flex-col items-center justify-end gap-2"
@@ -37,11 +37,12 @@ function ActivityChart({
             <button
               type="button"
               aria-label={`Aktivitas ${item.day} ${item.value}%`}
-              className={`w-full max-w-10 rounded-t-lg bg-accent/80 transition hover:bg-accent-dark focus:outline-none focus:ring-2 focus:ring-accent/40 ${
+              className={`w-full max-w-10 origin-bottom animate-tumbuh-y rounded-t-lg bg-accent/80 transition hover:bg-accent-dark focus:outline-none focus:ring-2 focus:ring-accent/40 ${
                 selectedActivityDay === item.day ? "ring-2 ring-accent-dark" : ""
               }`}
               style={{
                 height: `${item.value}%`,
+                animationDelay: `${i * 70}ms`,
               }}
               title={`${item.day}: ${item.value}%`}
               onClick={() => onActivitySelect(item.day)}

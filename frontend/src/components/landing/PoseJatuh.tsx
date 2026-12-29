@@ -20,9 +20,9 @@ const JOINTS: Array<[number, number]> = [
 ];
 
 const POSES = [
-  { x: 0, rotate: 0, label: "Berdiri", color: "#9aa9ff" },
-  { x: 112, rotate: 26, label: "Kehilangan keseimbangan", color: "#ffc247" },
-  { x: 215, rotate: 84, label: "Jatuh terdeteksi", color: "#ff6a55" },
+  { x: 0, rotate: 0, label: "Berdiri", color: "#e6bd7e" },
+  { x: 112, rotate: 26, label: "Kehilangan keseimbangan", color: "#f0c25a" },
+  { x: 215, rotate: 84, label: "Jatuh terdeteksi", color: "#e8806a" },
 ] as const;
 
 function PoseJatuh() {

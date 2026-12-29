@@ -34,9 +34,9 @@ function BrandMark({
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        <path d="M4.5 26.5V15a11.5 11.5 0 0 1 23 0v11.5" stroke="#9aa9ff" strokeWidth="1.9" />
+        <path d="M4.5 26.5V15a11.5 11.5 0 0 1 23 0v11.5" stroke="#e6bd7e" strokeWidth="1.9" />
         <image href="/logo-mark.png" x="5.5" y="6.5" width="21" height="21" />
-        <path d="M1.5 29h6.5l1.6-2.4 2.2 4.4 1.8-2H30.5" stroke="#ff6a55" strokeWidth="1.8" />
+        <path d="M1.5 29h6.5l1.6-2.4 2.2 4.4 1.8-2H30.5" stroke="#e8806a" strokeWidth="1.8" />
       </svg>
     </span>
   );

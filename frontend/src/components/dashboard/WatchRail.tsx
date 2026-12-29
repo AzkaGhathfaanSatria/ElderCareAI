@@ -53,11 +53,15 @@ function WatchRail({ items, selectedId, onSelect }: WatchRailProps) {
         </p>
       </div>
       <ul>
-        {rows.map(({ item, status }) => {
+        {rows.map(({ item, status }, index) => {
           const { elderly, health } = item;
           const selected = elderly.id === selectedId;
           return (
-            <li key={elderly.id} className="border-b border-border last:border-b-0">
+            <li
+              key={elderly.id}
+              className="animate-fade-up border-b border-border last:border-b-0"
+              style={{ animationDelay: `${index * 70}ms` }}
+            >
               <button
                 type="button"
                 onClick={() => onSelect(elderly.id)}

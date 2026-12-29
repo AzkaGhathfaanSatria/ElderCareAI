@@ -42,46 +42,64 @@ function beat(x: number, w: number, a: number) {
   ].join(" ");
 }
 
-/** Deretan detak sepanjang `total` satuan. Darurat: lebar dan tinggi tiap detak berbeda-beda. */
-export function ecgPath(status: EcgStatus, total = 1440): string {
-  if (status === "offline") return `M0,${MID} L${total},${MID}`;
-  let d = `M0,${MID}`;
-  let x = 0;
-  let i = 0;
-  const chaos: [number, number][] = [
-    [74, 17],
-    [96, 9],
-    [58, 19],
-    [110, 12],
-    [66, 16],
-  ];
-  while (x < total) {
-    const [w, a]: [number, number] =
-      status === "darurat"
-        ? (chaos[i % chaos.length] ?? [74, 17])
-        : status === "waspada"
-          ? [84, 14]
-          : [124, 15];
-    d += ` ${beat(x, w, a)}`;
-    x += w;
-    i += 1;
-  }
-  return d;
+/** Pola satu putaran: lebar dan tinggi tiap detak. Darurat tidak beraturan. */
+function pattern(status: EcgStatus): [number, number][] {
+  if (status === "darurat")
+    return [
+      [74, 17],
+      [96, 9],
+      [58, 19],
+      [110, 12],
+      [66, 16],
+    ];
+  if (status === "waspada") return [[84, 14]];
+  return [[124, 15]];
 }
 
 /**
- * Garis detak sebagai penanda status. Hanya status darurat yang bergerak, supaya gerakan
- * berarti sesuatu: ada yang perlu dilihat sekarang.
+ * Garis detak untuk dua putaran identik berturut-turut. Panjang satu putaran selalu bilangan
+ * bulat dari pola, jadi saat digeser setengah lebar garis tersambung mulus tanpa loncatan.
+ */
+export function ecgLoop(status: EcgStatus): { d: string; width: number } {
+  if (status === "offline") return { d: `M0,${MID} L1440,${MID}`, width: 1440 };
+  const pat = pattern(status);
+  const cycle = pat.reduce((sum, [w]) => sum + w, 0);
+  const repeats = Math.max(1, Math.round(720 / cycle));
+  const half = cycle * repeats;
+  let d = `M0,${MID}`;
+  let x = 0;
+  for (let n = 0; n < 2 * repeats; n++) {
+    for (const [w, a] of pat) {
+      d += ` ${beat(x, w, a)}`;
+      x += w;
+    }
+  }
+  return { d, width: half * 2 };
+}
+
+/** Detik untuk satu putaran garis melintasi kotak: makin gawat, makin cepat. */
+const SWEEP_SECONDS: Record<EcgStatus, number> = {
+  aman: 7,
+  waspada: 3.6,
+  darurat: 1.8,
+  offline: 0,
+};
+
+/**
+ * Garis detak sebagai penanda status: bergerak pelan saat aman, lebih cepat saat waspada,
+ * dan cepat tidak beraturan saat darurat. Ini gambaran status, bukan rekaman EKG sungguhan.
  */
 function EcgTrace({ status, className = "", label }: EcgTraceProps) {
   const color = COLOR[status];
-  const d = ecgPath(status);
+  const { d, width } = ecgLoop(status);
+  const seconds = SWEEP_SECONDS[status];
   return (
     <div className={`overflow-hidden ${className}`} role="img" aria-label={label ?? LABEL[status]}>
       <svg
-        viewBox={`0 0 1440 ${H}`}
+        viewBox={`0 0 ${width} ${H}`}
         preserveAspectRatio="none"
-        className={`h-full w-[200%] ${status === "darurat" ? "animate-ekg-sweep" : ""}`}
+        className={`h-full w-[200%] ${seconds > 0 ? "animate-ekg-sweep" : ""}`}
+        style={seconds > 0 ? { animationDuration: `${seconds}s` } : undefined}
         aria-hidden="true"
       >
         <path

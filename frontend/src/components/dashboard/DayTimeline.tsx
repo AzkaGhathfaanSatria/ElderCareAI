@@ -123,7 +123,7 @@ function DayTimeline({ elderId }: DayTimelineProps) {
         <>
           <div className="relative pt-4">
             <div className="kertas-ekg relative h-9 border border-border">
-              {view.segments.map(({ r, left, width }) => (
+              {view.segments.map(({ r, left, width }, i) => (
                 <button
                   key={r.id}
                   type="button"
@@ -132,8 +132,12 @@ function DayTimeline({ elderId }: DayTimelineProps) {
                   onMouseEnter={() => setActive(r)}
                   onFocus={() => setActive(r)}
                   onBlur={() => setActive(null)}
-                  className={`absolute top-0 h-full ${STATUS_CLASS[r.status]} focus-visible:z-10`}
-                  style={{ left: `${left}%`, width: `${width}%` }}
+                  className={`absolute top-0 h-full origin-left animate-tumbuh-x ${STATUS_CLASS[r.status]} focus-visible:z-10`}
+                  style={{
+                    left: `${left}%`,
+                    width: `${width}%`,
+                    animationDelay: `${Math.min(i * 6, 700)}ms`,
+                  }}
                 />
               ))}
             </div>

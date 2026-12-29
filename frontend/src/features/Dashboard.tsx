@@ -86,24 +86,34 @@ function Dashboard() {
                 onSelect={selection.select}
               />
 
-              <div className="min-w-0 space-y-6">
-                <ElderStage
-                  elderly={elderly}
-                  health={health}
-                  alert={alert}
-                  onViewDetail={goDetail}
-                />
-                <DayTimeline elderId={elderly.id} />
-                <ActivityChart
-                  activityHistory={activityHistory}
-                  selectedActivityDay={selectedActivityDay}
-                  onActivitySelect={setSelectedActivityDay}
-                />
+              <div key={elderly.id} className="min-w-0 space-y-6">
+                <div className="animate-fade-up">
+                  <ElderStage
+                    elderly={elderly}
+                    health={health}
+                    alert={alert}
+                    onViewDetail={goDetail}
+                  />
+                </div>
+                <div className="animate-fade-up" style={{ animationDelay: "90ms" }}>
+                  <DayTimeline elderId={elderly.id} />
+                </div>
+                <div className="animate-fade-up" style={{ animationDelay: "180ms" }}>
+                  <ActivityChart
+                    activityHistory={activityHistory}
+                    selectedActivityDay={selectedActivityDay}
+                    onActivitySelect={setSelectedActivityDay}
+                  />
+                </div>
               </div>
 
-              <div className="space-y-6">
-                <AlertSummary alert={alert} onViewDetail={goDetail} />
-                <RecentEvents items={anomalyHistory} onViewAll={() => router.push("/riwayat")} />
+              <div key={`kanan-${elderly.id}`} className="space-y-6">
+                <div className="animate-fade-up" style={{ animationDelay: "120ms" }}>
+                  <AlertSummary alert={alert} onViewDetail={goDetail} />
+                </div>
+                <div className="animate-fade-up" style={{ animationDelay: "220ms" }}>
+                  <RecentEvents items={anomalyHistory} onViewAll={() => router.push("/riwayat")} />
+                </div>
               </div>
             </div>
           )}
