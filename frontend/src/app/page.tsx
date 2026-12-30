@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import HeroKartu from "../components/landing/HeroKartu";
 import LandingNav from "../components/landing/LandingNav";
 import LembarJagaDemo from "../components/landing/LembarJagaDemo";
 import PoseJatuh from "../components/landing/PoseJatuh";
@@ -64,45 +65,55 @@ export default function HomePage() {
 
       <section
         id="tentang"
-        className="mx-auto max-w-7xl px-5 pb-16 pt-10 sm:px-8 lg:px-10 lg:pb-24 lg:pt-16"
+        className="mx-auto max-w-7xl px-5 pb-14 pt-10 sm:px-8 lg:px-10 lg:pb-20 lg:pt-14"
       >
-        <h1 className="max-w-5xl text-5xl font-semibold sm:text-6xl lg:text-[4.6rem]">
-          Tetap dekat, meski tidak selalu di samping.
-        </h1>
-        <p className="mt-6 max-w-xl text-lg leading-8 text-ink-soft">
-          ElderCare AI membantu keluarga dan tenaga medis memantau kondisi lansia melalui wearable,
-          kamera, dan analisis AI dalam satu sistem yang terintegrasi.
-        </p>
-        <div className="mt-7 flex flex-wrap items-center gap-3">
-          <Link
-            href="/register"
-            className="rounded-md bg-accent px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-accent-dark"
-          >
-            Buat akun
-          </Link>
-          <Link
-            href="/login"
-            className="rounded-md border border-ink/30 px-6 py-3.5 text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-ink/5"
-          >
-            Masuk
-          </Link>
+        <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14">
+          <div>
+            <h1 className="text-5xl font-semibold sm:text-6xl lg:text-[4.1rem] lg:leading-[1.05]">
+              Tetap dekat, meski tidak selalu di samping.
+            </h1>
+            <p className="mt-6 max-w-xl text-lg leading-8 text-ink-soft">
+              ElderCare AI membantu keluarga dan tenaga medis memantau kondisi lansia melalui
+              wearable, kamera, dan analisis AI dalam satu sistem yang terintegrasi.
+            </p>
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <Link
+                href="/register"
+                className="rounded-md bg-accent px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-accent-dark"
+              >
+                Buat akun
+              </Link>
+              <Link
+                href="/login"
+                className="rounded-md border border-ink/30 px-6 py-3.5 text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-ink/5"
+              >
+                Masuk
+              </Link>
+            </div>
+            <p className="mt-6 max-w-md text-xs leading-5 text-muted">
+              Dibangun untuk mendukung pemantauan dini, bukan menggantikan diagnosis atau keputusan
+              medis.
+            </p>
+          </div>
+          <HeroKartu />
         </div>
 
-        <div className="mt-12">
+        <div className="mt-14">
           <LembarJagaDemo />
         </div>
-        <p className="mt-4 max-w-2xl text-xs leading-5 text-muted">
-          Dibangun untuk mendukung pemantauan dini, bukan menggantikan diagnosis atau keputusan
-          medis.
-        </p>
       </section>
 
       <SehariBersama />
 
       <section id="fitur" className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-28">
-        <h2 className="max-w-2xl text-4xl font-semibold sm:text-5xl">
-          Dibuat supaya keluarga cukup melihat yang penting.
-        </h2>
+        <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+          <h2 className="max-w-2xl text-4xl font-semibold sm:text-5xl">
+            Dibuat supaya keluarga cukup melihat yang penting.
+          </h2>
+          <p className="max-w-sm leading-7 text-muted">
+            Tampilannya dirancang sederhana: yang darurat selalu di atas, sisanya tidak mengganggu.
+          </p>
+        </div>
         <div className="mt-12 grid gap-6 lg:grid-cols-[1.05fr_1fr]">
           <div className="flex flex-col justify-between bg-sidebar p-7 text-white sm:p-9">
             <div>
@@ -113,12 +124,24 @@ export default function HomePage() {
                 menunjukkan pola jatuh, keluarga langsung diberi tahu.
               </p>
             </div>
+            <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-white/15 pt-6">
+              {[
+                ["2 sumber", "kamera dan jam tangan"],
+                ["5 detik", "postur jatuh harus bertahan"],
+                ["Ya / Alarm palsu", "keluarga yang memastikan"],
+              ].map(([k, v]) => (
+                <div key={k}>
+                  <dt className="font-display text-xl font-semibold text-accent-light">{k}</dt>
+                  <dd className="mt-1 text-sm leading-5 text-white/65">{v}</dd>
+                </div>
+              ))}
+            </dl>
             <div className="mt-10">
               <PoseJatuh />
             </div>
           </div>
 
-          <ul className="flex flex-col">
+          <ul className="flex flex-col justify-between">
             {fiturLain.map((feature) => (
               <li
                 key={feature.title}
@@ -133,10 +156,16 @@ export default function HomePage() {
       </section>
 
       <section id="alur" className="bg-sidebar text-white">
-        <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-28">
-          <h2 className="max-w-2xl text-4xl font-semibold sm:text-5xl">
-            Dari data menjadi tindakan yang lebih cepat.
-          </h2>
+        <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-10 lg:py-24">
+          <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+            <h2 className="max-w-2xl text-4xl font-semibold sm:text-5xl">
+              Dari data menjadi tindakan yang lebih cepat.
+            </h2>
+            <p className="max-w-sm leading-7 text-white/70">
+              Setelah perangkat terhubung, semua langkah ini berjalan otomatis tanpa perlu dipantau
+              terus-menerus.
+            </p>
+          </div>
           <ol className="mt-16 grid gap-10 md:grid-cols-4">
             {steps.map(([number, title, description]) => (
               <li key={number} className="relative border-t-2 border-white/25 pt-6">
@@ -152,7 +181,7 @@ export default function HomePage() {
       </section>
 
       <section className="bg-accent text-white">
-        <div className="mx-auto flex max-w-7xl flex-col items-start gap-8 px-5 py-20 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-10 lg:py-24">
+        <div className="mx-auto flex max-w-7xl flex-col items-start gap-8 px-5 py-14 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-10 lg:py-16">
           <div>
             <h2 className="max-w-2xl text-4xl font-semibold sm:text-5xl">
               Mulai dari satu lansia. Sisanya menyusul.

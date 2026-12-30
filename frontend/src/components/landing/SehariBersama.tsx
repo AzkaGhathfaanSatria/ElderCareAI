@@ -40,13 +40,8 @@ function SehariBersama() {
           <p className="text-sm text-muted">Contoh ilustrasi dengan data fiktif</p>
         </div>
         <ol className="mt-10 grid gap-5 md:grid-cols-3">
-          {momen.map((m, i) => (
-            <li
-              key={m.jam}
-              className={`flex flex-col border border-border bg-paper p-5 md:min-h-[21rem] ${
-                i === 1 ? "md:mt-6" : i === 2 ? "md:mt-12" : ""
-              }`}
-            >
+          {momen.map((m) => (
+            <li key={m.jam} className="flex flex-col border border-border bg-paper p-5">
               <p className="angka text-4xl font-semibold text-accent-dark">{m.jam}</p>
               <h3 className="mt-3 text-2xl font-semibold">{m.judul}</h3>
               <p className="mt-2 leading-7 text-muted">{m.isi}</p>

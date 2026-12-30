@@ -55,6 +55,7 @@ Migrasi database berjalan otomatis setiap backend start.
 | `CAMERA_SECRET_KEY` | acak, berbeda dari JWT_SECRET. **Jangan diganti setelah ada kamera terdaftar** (sandi kamera di DB tidak bisa dibaca lagi) |
 | `RANGKA_MODEL` | `yolov8s-pose.pt` (bawaan) atau `yolov8n-pose.pt` bila CPU lemah |
 | `SMTP_*`, `MAIL_FROM` | opsional, untuk email reset password |
+| `FCM_SERVICE_ACCOUNT_JSON` | opsional, kunci Firebase agar push notification ke HP aktif (JSON satu baris, lihat `.env.example`). Jangan commit |
 
 Simpan `.env` dan catat rahasianya di tempat aman. File ini tidak boleh masuk Git (sudah ada di `.gitignore`).
 
